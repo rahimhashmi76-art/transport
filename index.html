@@ -230,7 +230,7 @@ b.textContent='✅ چیک کر کے Add Entry دباؤ'};
 </script>
 <script>
 f.onchange=async()=>{b.textContent='⏳ پڑھ رہا ہے...';
-let t=(await Tesseract.recognize(f.files[0],'eng')).data.text.replace(/,/g,'.');
+let t=(await Tesseract.recognize(f.files[0],'eng')).data.text.replace(/,/g,'.'); alert(t);
 S('Vehicle No',(t.match(/(\d{4,6})\s*[- ]?AUH/i)||[])[1]);
 S('DO No',(t.match(/20\d{2}[_\-\s](\d{4,6})/)||[])[1]);
 let n=t.match(/Net[^0-9]*(\d+\.\d+)/i),g=t.match(/Gross[^0-9]*(\d+\.\d+)/i),r=t.match(/Tare[^0-9]*(\d+\.\d+)/i),q=n?n[1]:(g&&r?(g[1]-r[1]).toFixed(2):null);
