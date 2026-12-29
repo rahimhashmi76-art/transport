@@ -775,3 +775,17 @@ function renameRate(){
 setInterval(renameRate,500);renameRate();
 })();
 </script>
+<script>
+// ===== UPAR WALA TOTAL RATE BHI TOTAL AMOUNT =====
+(function(){
+function renameRate2(){
+ let walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+ let node;
+ while(node=walker.nextNode()){
+  if(node.nodeValue.trim()==='Total Rate')
+   node.nodeValue=node.nodeValue.replace('Total Rate','Total Amount');
+ }
+}
+setInterval(renameRate2,500);renameRate2();
+})();
+</script>
