@@ -789,3 +789,83 @@ function renameRate2(){
 setInterval(renameRate2,500);renameRate2();
 })();
 </script>
+<script>
+// ===== PAYMENT SE RECEIVE VOUCHER =====
+(function(){
+function words(n){
+ const a=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'];
+ const b=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+ function two(x){return x<20?a[x]:b[Math.floor(x/10)]+(x%10?' '+a[x%10]:'');}
+ function three(x){return (Math.floor(x/100)?a[Math.floor(x/100)]+' Hundred'+(x%100?' ':''):'')+(x%100?two(x%100):'');}
+ if(n==0)return 'Zero';let s='';
+ if(Math.floor(n/1000000))s+=three(Math.floor(n/1000000))+' Million ';
+ if(Math.floor(n/1000)%1000)s+=three(Math.floor(n/1000)%1000)+' Thousand ';
+ if(n%1000)s+=three(n%1000);
+ return s.trim();
+}
+function customerName(){
+ let sels=[...document.querySelectorAll('select')];
+ for(let s of sels){let t=s.options[s.selectedIndex]?.text?.trim();
+  if(t&&t.length>2&&!/select|month|year/i.test(t))return t;}
+ let hs=[...document.querySelectorAll('h1,h2,h3')];
+ for(let h of hs){let t=h.textContent.trim();
+  if(t&&!/payments|menu|rate fix|new entry|personal/i.test(t))return t;}
+ return '';
+}
+function printVoucher(date,amt,note){
+ let from=prompt('Customer ka naam:',customerName());
+ if(from===null)return;
+ let being=prompt('Being (kis liye):','Transport charges')||'';
+ let no=localStorage.getItem('rvNo')||'60171';
+ localStorage.setItem('rvNo',parseInt(no)+1);
+ let d=date.split('-').reverse().join('/');
+ let dhs=Math.floor(amt),fils=Math.round((amt-dhs)*100);
+ let sum=words(dhs)+(fils?' and '+words(fils)+' Fils':'')+' Only';
+ let parts=note.trim().split(/\s+/);
+ let bank=parts[0]||'',cheque=parts.slice(1).join(' ');
+ let w=window.open('','_blank');
+ w.document.write(`<html><head><title>Receipt Voucher</title><style>
+ @page{size:A5 landscape;margin:12mm}body{font-family:Arial;color:#111}
+ h2{text-align:center;letter-spacing:1px;margin:0}
+ .line{border-bottom:1px solid #333;display:inline-block;min-width:240px;padding:0 6px}
+ .row{margin:16px 0;font-size:16px}.top{display:flex;justify-content:space-between;margin-top:14px}
+ .amt{border:2px solid #111;border-radius:8px;padding:6px 14px;font-size:20px;font-weight:bold}
+ .sign{display:flex;justify-content:space-between;margin-top:55px}
+ </style></head><body>
+ <h2>TARIFI WAY PASSENGER TRANSPORT BY RENTED BUSES</h2>
+ <div class="top"><div class="amt">Dhs ${dhs.toLocaleString()} | Fils ${fils}</div>
+ <div style="text-align:center"><b style="font-size:20px">RECEIPT VOUCHER</b><br>سند قبض</div>
+ <div>No <b>${no}</b><br>Date <b>${d}</b></div></div>
+ <div class="row">Received with thanks from M/s <span class="line" style="min-width:430px">${from}</span></div>
+ <div class="row">The sum of Dirhams <span class="line" style="min-width:470px">${sum}</span></div>
+ <div class="row">by Cash / Cheque No <span class="line">${cheque}</span> Bank <span class="line" style="min-width:130px">${bank}</span> Date <span class="line" style="min-width:110px">${d}</span></div>
+ <div class="row">Being <span class="line" style="min-width:560px">${being}</span></div>
+ <div class="sign"><div>Accountant ___________________<br>المحاسب</div>
+ <div>Receiver's Signature ___________________<br>توقيع المستلم</div></div>
+ <script>window.onload=function(){window.print();}<\/script></body></html>`);
+ w.document.close();
+}
+function addButtons(){
+ document.querySelectorAll('table').forEach(function(table){
+  let head=table.textContent;
+  if(!head.includes('Note')||!head.includes('Action'))return;
+  table.querySelectorAll('tr').forEach(function(row){
+   let cells=row.querySelectorAll('td');
+   if(cells.length<4||row.dataset.rv)return;
+   row.dataset.rv='1';
+   let btn=document.createElement('button');
+   btn.textContent='🧾 Voucher';
+   btn.style.cssText='display:block;margin-top:6px;padding:8px 10px;background:#7b2d8b;color:#fff;border:0;border-radius:7px';
+   btn.onclick=function(){
+    let date=cells[0].textContent.trim();
+    let amt=parseFloat(cells[1].textContent.replace(/,/g,''));
+    let note=cells[2].textContent.trim().replace(/\s+/g,' ');
+    printVoucher(date,amt,note);
+   };
+   cells[3].appendChild(btn);
+  });
+ });
+}
+setInterval(addButtons,700);addButtons();
+})();
+</script>
