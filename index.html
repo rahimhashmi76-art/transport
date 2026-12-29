@@ -1093,3 +1093,23 @@ window.open=function(){
 };
 })();
 </script>
+<script>
+// ===== CLOSE BUTTON FIX: WAPAS APP PAR =====
+(function(){
+let oldOpen=window.open;
+window.open=function(){
+ let w=oldOpen.apply(window,arguments);
+ if(w&&w.document){
+  let oldWrite=w.document.write.bind(w.document);
+  w.document.write=function(html){
+   if(typeof html==='string'&&html.includes('RECEIPT VOUCHER')){
+    html=html.replace('onclick="window.close()"',
+     'onclick="window.close();setTimeout(function(){location.href=\'https://rahimhashmi76-art.github.io/transport/\'},300)"');
+   }
+   return oldWrite(html);
+  };
+ }
+ return w;
+};
+})();
+</script>
