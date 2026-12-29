@@ -69,7 +69,8 @@ th{background:#123c69;color:#fff}.scroll{overflow:auto}
 <div class="scroll" style="margin-top:10px"><table>
 <thead><tr><th>SNO</th><th>Date</th><th>Veh No</th><th>DO No</th><th>Material</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead>
 <tbody id="dailyRows"></tbody></table></div>
-<div class="dailySum" id="dailySummary"></div>
+<div id="dailySummary" class="big"></div>
+<div id="dailyPays"></div>
 </div>
 <div class="card"><h3>Payments</h3><div class="grid noprint">
 <input type="date" id="pDate"><input type="number" step="0.01" id="pAmt" placeholder="Amount">
@@ -171,6 +172,7 @@ function renderDaily(){
  `Previous Invoice Balance: <b>${money(t.prev)}</b><br>`+
  `Received: <b>${money(t.paid)}</b><br>`+
  `<b style="color:#b42318">Total Balance: ${money(t.bal)} AED</b>`;
+  $('dailyPays').innerHTML='<br><b>Customer Payment Mili</b><br>'+(t.ps.length?t.ps.map(p=>p.date+' | <b>'+money(p.amount)+'</b><br>').join(''):'Is month koi payment nahi<br>')+'<b>Total Received: '+money(t.paid)+'</b>';
 }
 function shareDailyWhatsApp(){
  let t=dailyTotals();
