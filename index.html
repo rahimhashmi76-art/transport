@@ -1201,3 +1201,13 @@ b.style.fontSize='18px';
 });
 },500);
 </script>
+<script>
+window.printDaily=function(){
+let t=dailyTotals();
+let fd=d=>d.split('-').reverse().join('-');
+let pays=t.ps.map(p=>`<tr><td>Received on ${fd(p.date)}</td><td></td><td class="r"><b>${money(p.amount)}</b></td></tr>`).join('');
+let w=window.open('');
+w.document.write(`<!DOCTYPE html><html><head><title>Customer Monthly Update</title><style>body{font-family:Arial;color:#0a2540;margin:30px}h2{text-align:center;margin:0}h3{text-align:center;color:#555}table{width:100%;border-collapse:collapse;margin-top:20px}th{background:#0a2540;color:#fff;padding:10px}td{border:1px solid #ddd;padding:11px;font-size:16px}.r{text-align:right}.b{font-weight:bold;background:#eef2f7}button{padding:14px 22px;margin:0 8px 18px 0;border:0;border-radius:9px;background:#123c69;color:#fff;font-size:17px;font-weight:bold}button.red{background:#b42318}@media print{button{display:none}body{margin:10px}}</style></head><body><button onclick="window.print()">Print / PDF</button><button class="red" onclick="window.close()">Band Karo</button><h2>TARIFI WAY PASSENGER TRANSPORT BY RENTED BUSES</h2><h3>Customer Monthly Update<br>CASTLE ROCK BUILDING MATERIAL L.L.C.O.P.C</h3><table><tr><th style="text-align:left">Description</th><th>Quantity</th><th>Amount</th></tr><tr><td><b>PREVIOUS INVOICE</b></td><td></td><td class="r"><b>${money(t.prev)}</b></td></tr><tr><td><b>TOTAL FOR THE MONTH</b></td><td class="r"><b>${money(t.mQty)} Tons</b></td><td class="r"><b>${money(t.mRate)}</b></td></tr><tr><td>TAX 5%</td><td></td><td class="r">${money(t.mRate*.05)}</td></tr><tr class="b"><td>TOTAL AMOUNT</td><td></td><td class="r">${money(t.mRate*1.05)}</td></tr>${pays}<tr class="b"><td>BALANCE</td><td></td><td class="r">${money(t.bal)}</td></tr></table></body></html>`);
+w.document.close();
+};
+</script>
