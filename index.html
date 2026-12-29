@@ -1211,3 +1211,19 @@ w.document.write(`<!DOCTYPE html><html><head><title>Customer Monthly Update</tit
 w.document.close();
 };
 </script>
+<script>
+setInterval(function(){
+document.querySelectorAll('button').forEach(function(b){
+let t=b.innerText.trim();
+if(t.indexOf('Daily')>-1){
+b.style.position='static';
+b.style.width='100%';
+}
+if(t==='Print'||t==='🖨 Print'){
+b.style.position='fixed';
+b.style.top='10px';b.style.left='10px';b.style.right='10px';
+b.style.width='auto';b.style.zIndex='99999';
+}
+});
+},300);
+</script>
