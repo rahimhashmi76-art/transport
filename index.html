@@ -1134,3 +1134,22 @@ return w;
 };
 })();
 </script>
+<script>
+setInterval(function(){
+if(!document.body||document.body.innerText.indexOf('RECEIPT VOUCHER')<0)return;
+var walk=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+var node;
+while(node=walk.nextNode()){
+if(node.nodeValue.trim()==='Customers')node.nodeValue='CASTLE ROCK BUILDING MATERIAL L.L.C';
+}
+if(!document.getElementById('smallVoucher')){
+var s=document.createElement('style');
+s.id='smallVoucher';
+s.innerHTML='@page{size:A5 landscape;margin:8mm}@media print{body{zoom:.62}}';
+document.head.appendChild(s);
+}
+document.querySelectorAll('img').forEach(function(im){
+if(im.src.indexOf('data:')===0){im.style.width='280px';im.style.maxWidth='280px';}
+});
+},500);
+</script>
