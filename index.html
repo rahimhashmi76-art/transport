@@ -586,3 +586,180 @@ setInterval(syncPayments,1000);
 syncPayments();
 })();
 </script>
+<script>
+// ===== COST PROFIT SIRF PERSONAL ME + RATE MENU ME =====
+(function(){
+
+// 1) Customer sheet se Cost / Profit chupao
+function hidePersonal(){
+ let c=document.getElementById('sCost'),p=document.getElementById('sProfit');
+ if(c)c.parentElement.style.display='none';
+ if(p)p.parentElement.style.display='none';
+ // Entries table ke Cost wale column chupao
+ let table=document.querySelector('#rows');
+ if(table){
+  let t=table.closest('table');
+  [6,7,8,9,12].forEach(function(i){
+   t.querySelectorAll('tr').forEach(function(r){
+    if(r.children[i])r.children[i].style.display='none';
+   });
+  });
+ }
+ // Upar wale box me sirf Month rakho, Rate Menu me chala gaya
+ ['custRate','toll2','prevBal'].forEach(function(id){
+  let e=document.getElementById(id);
+  if(e)e.parentElement.style.display='none';
+ });
+ document.querySelectorAll('button').forEach(function(b){
+  if(b.textContent.trim()==='Save / Fix Rates')b.parentElement.style.display='none';
+ });
+}
+setInterval(hidePersonal,500);hidePersonal();
+
+// 2) Menu me Customer Rate + Gadi Rate Fix
+let side=document.getElementById('sideBar');
+if(side&&!document.getElementById('rateBox')){
+ let box=document.createElement('div');
+ box.id='rateBox';
+ box.innerHTML=`
+ <h3>Rate Fix Karo</h3>
+ <label>Customer Rate</label>
+ <input type="number" step="0.01" id="menuCustRate" style="margin:6px 0">
+ <button class="green" id="fixCustRate">Customer Rate Fix</button>
+ <label style="display:block;margin-top:16px">Gadi No</label>
+ <input id="menuVehNo" placeholder="Vehicle No" style="margin:6px 0">
+ <label>Gadi Rate</label>
+ <input type="number" step="0.01" id="menuVehRate" placeholder="Vehicle Rate" style="margin:6px 0">
+ <button class="green" id="fixVehRate">Gadi Rate Fix</button>`;
+ side.appendChild(box);
+
+ document.getElementById('menuBtn').addEventListener('click',function(){
+  document.getElementById('menuCustRate').value=document.getElementById('custRate').value;
+ });
+ document.getElementById('fixCustRate').onclick=function(){
+  document.getElementById('custRate').value=document.getElementById('menuCustRate').value;
+  saveSettings();
+ };
+ document.getElementById('fixVehRate').onclick=function(){
+  let v=document.getElementById('menuVehNo').value.trim();
+  let r=+document.getElementById('menuVehRate').value;
+  if(!v||!r)return alert('Gadi No aur Rate likho');
+  db.rates[v]=r;save();
+  alert('Gadi '+v+' ka rate fix ho gaya: '+r);
+ };
+}
+
+// 3) Personal Sheet me auto hisab, khud entry nahi
+let page=document.getElementById('personalPage');
+if(page){
+ // Purani manual entry wali cheezen chupao
+ page.querySelectorAll('.card').forEach(function(card){card.style.display='none'});
+ let auto=document.createElement('div');
+ auto.className='card';
+ auto.innerHTML=`
+ <div class="grid">
+ <div><label>Month</label><input type="month" id="autoMonth"></div>
+ </div>
+ <div id="autoSummary" style="margin-top:14px;line-height:2;font-size:17px"></div>
+ <div class="scroll" style="margin-top:12px"><table>
+ <thead><tr><th>Customer</th><th>Total Amount</th><th>Total Cost</th><th>Profit</th><th>Payment Mili</th></tr></thead>
+ <tbody id="autoRows"></tbody></table></div>`;
+ page.appendChild(auto);
+ let am=document.getElementById('autoMonth');
+ am.value=new Date().toISOString().slice(0,7);
+
+ function drawAuto(){
+  let m=am.value;
+  let es=db.entries.filter(e=>e.date.startsWith(m));
+  let ps=db.payments.filter(p=>p.date.startsWith(m));
+  let amount=0,cost=0;
+  let byCust={};
+  es.forEach(function(e){
+   calc(e);amount+=e.totalRate;cost+=e.totalCost;
+   let name=e.customer||'CASTLE ROCK BUILDING MATERIAL L.L.C.O.P.C';
+   if(!byCust[name])byCust[name]={amount:0,cost:0,pay:0};
+   byCust[name].amount+=e.totalRate;byCust[name].cost+=e.totalCost;
+  });
+  let paid=0;
+  ps.forEach(function(p){
+   paid+=+p.amount;
+   let name=p.customer||'CASTLE ROCK BUILDING MATERIAL L.L.C.O.P.C';
+   if(!byCust[name])byCust[name]={amount:0,cost:0,pay:0};
+   byCust[name].pay+=+p.amount;
+  });
+  document.getElementById('autoSummary').innerHTML=
+   'Total Amount: <b>'+money(amount)+'</b><br>'+
+   'Total Cost: <b>'+money(cost)+'</b><br>'+
+   '<span style="color:#16834a">Total Profit: <b>'+money(amount-cost)+'</b></span><br>'+
+   'Payment Mili: <b>'+money(paid)+'</b>';
+  document.getElementById('autoRows').innerHTML=
+   Object.keys(byCust).length?Object.keys(byCust).map(function(name){
+    let x=byCust[name];
+    return '<tr><td>'+name+'</td><td>'+money(x.amount)+'</td><td>'+money(x.cost)+
+    '</td><td><b>'+money(x.amount-x.cost)+'</b></td><td>'+money(x.pay)+'</td></tr>';
+   }).join(''):'<tr><td colspan="5">Is month koi entry nahi</td></tr>';
+ }
+ am.onchange=drawAuto;
+ setInterval(function(){if(page.classList.contains('open'))drawAuto()},1000);
+ drawAuto();
+}
+})();
+</script> 
+<script>
+// ===== CUSTOMER RATE BHI CHUPAO =====
+(function(){
+function hideRate(){
+ // Entries table ka Unit (Customer Rate) column
+ let rows=document.getElementById('rows');
+ if(rows){
+  let t=rows.closest('table');
+  t.querySelectorAll('tr').forEach(function(r){
+   if(r.children[10])r.children[10].style.display='none';
+  });
+ }
+ // Daily sheet ka Rate column
+ let daily=document.getElementById('dailyRows');
+ if(daily){
+  let t=daily.closest('table');
+  t.querySelectorAll('tr').forEach(function(r){
+   if(r.children[6])r.children[6].style.display='none';
+  });
+ }
+}
+setInterval(hideRate,500);hideRate();
+})();
+</script> 
+<script>
+// ===== PERSONAL ME PURA DATA, EK EK ENTRY =====
+(function(){
+let page=document.getElementById('personalPage');
+if(!page)return;
+let card=document.createElement('div');
+card.className='card';
+card.innerHTML=`
+<h3>Pura Data - Cost Profit</h3>
+<div class="scroll"><table>
+<thead><tr><th>Date</th><th>Customer</th><th>Veh No</th><th>DO No</th><th>Qty</th>
+<th>Cost Rate</th><th>Toll 1</th><th>Toll 2</th><th>Total Cost</th>
+<th>Customer Rate</th><th>Total Amount</th><th>Profit</th></tr></thead>
+<tbody id="fullRows"></tbody></table></div>`;
+page.appendChild(card);
+
+function drawFull(){
+ let am=document.getElementById('autoMonth');
+ let m=am?am.value:new Date().toISOString().slice(0,7);
+ let es=db.entries.filter(e=>e.date.startsWith(m))
+  .sort((a,b)=>a.date.localeCompare(b.date));
+ document.getElementById('fullRows').innerHTML=es.length?es.map(function(e){
+  calc(e);
+  return '<tr><td>'+e.date+'</td><td>'+(e.customer||'CASTLE ROCK')+'</td><td>'+e.veh+
+  '</td><td>'+e.doNo+'</td><td>'+money(e.qty)+'</td><td>'+money(e.costRate)+
+  '</td><td>'+money(e.toll1)+'</td><td>'+money(e.toll2)+'</td><td>'+money(e.totalCost)+
+  '</td><td>'+money(e.unit)+'</td><td>'+money(e.totalRate)+
+  '</td><td><b>'+money(e.profit)+'</b></td></tr>';
+ }).join(''):'<tr><td colspan="12">Is month koi entry nahi</td></tr>';
+}
+setInterval(function(){if(page.classList.contains('open'))drawFull()},1000);
+drawFull();
+})();
+</script>
