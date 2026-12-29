@@ -14,16 +14,17 @@ header h2{margin:0}header small{opacity:.85}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 input,select,button{width:100%;padding:10px;border:1px solid #bbb;border-radius:7px}
 button{background:#123c69;color:#fff;border:0;cursor:pointer;font-weight:bold}
-button.green{background:#16834a}button.red{background:#b42318}button.gray{background:#555}
+button.green{background:#16834a}button.red{background:#b42318}button.gray{background:#555}button.wa{background:#25d366;color:#063}
 table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #ddd;padding:7px;text-align:center}
 th{background:#123c69;color:#fff}.scroll{overflow:auto}
 .stat{font-size:22px;font-weight:bold;color:#123c69}
 #cloudStatus{text-align:center;padding:8px;font-weight:bold;color:#16834a}
+.dailySum{font-size:16px;line-height:1.9;background:#eef2f7;border-radius:10px;padding:12px;margin-top:10px}
 @media print{button,input,select,.noprint{display:none!important}body{background:#fff}.card{box-shadow:none}}
 </style></head><body>
 <header><h2>TARIFI WAY PASSENGER TRANSPORT BY RENTED BUSES</h2>
 <small>CASTLE ROCK BUILDING MATERIAL L.L.C.O.P.C</small></header>
-<div id="cloudStatus">☁️ Online connecting...</div>
+<div id="cloudStatus">Online connecting...</div>
 <div class="wrap">
 <div class="card noprint"><div class="grid">
 <div><label>Month</label><input type="month" id="month"></div>
@@ -57,6 +58,19 @@ th{background:#123c69;color:#fff}.scroll{overflow:auto}
 <button onclick="exportExcel()">Excel Download</button>
 <button onclick="makeInvoice()">Invoice Print</button>
 </div></div>
+<div class="card" id="dailyCard">
+<h3>Customer Daily Update Sheet</h3>
+<div class="grid noprint">
+<div><label>Daily Date</label><input type="date" id="dailyDate" onchange="render()"></div>
+<div><label>&nbsp;</label><button class="wa" onclick="shareDailyWhatsApp()">Send on WhatsApp</button></div>
+<div><label>&nbsp;</label><button onclick="printDaily()">Daily Print / PDF</button></div>
+<div><label>&nbsp;</label><button class="green" onclick="exportDailyExcel()">Daily Excel Download</button></div>
+</div>
+<div class="scroll" style="margin-top:10px"><table>
+<thead><tr><th>SNO</th><th>Date</th><th>Veh No</th><th>DO No</th><th>Material</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead>
+<tbody id="dailyRows"></tbody></table></div>
+<div class="dailySum" id="dailySummary"></div>
+</div>
 <div class="card"><h3>Payments</h3><div class="grid noprint">
 <input type="date" id="pDate"><input type="number" step="0.01" id="pAmt" placeholder="Amount">
 <input id="pNote" placeholder="Bank / Reference">
@@ -91,10 +105,10 @@ const money=n=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maxi
 function save(){
  localStorage.setItem('tarifiDB',JSON.stringify(db));render();
  if(cloudReady&&!applyingCloud){
-  $('cloudStatus').innerText='☁️ Saving online...';
-  cloudRef.set({data:JSON.stringify(db),updatedAt:Date.now()})
-   .then(()=>$('cloudStatus').innerText='☁️ Saved Online ✓')
-   .catch(e=>$('cloudStatus').innerText='⚠️ Online save error: '+e.message);
+  $('cloudStatus').innerText='Saving online...';
+  cloudRef.set({data:JSON.stringify(db),[STRIPPED]
+   .then(()=>$('cloudStatus').innerText='Saved Online')
+   .catch(e=>$('cloudStatus').innerText='Online save error: '+e.message);
  }
 }
 cloudRef.on('value',snap=>{
@@ -107,12 +121,13 @@ cloudRef.on('value',snap=>{
    localStorage.setItem('tarifiDB',JSON.stringify(db));
    loadSettings();render();applyingCloud=false;
   }
-  $('cloudStatus').innerText='☁️ Online Connected ✓';
+  $('cloudStatus').innerText='Online Connected';
  }else if(db.entries.length){save();}
-},e=>{$('cloudStatus').innerText='⚠️ Firebase error: '+e.message});
+},e=>{$('cloudStatus').innerText='Firebase error: '+e.message});
 function curMonth(){return $('month').value}
 function monthEntries(){return db.entries.filter(e=>e.date.startsWith(curMonth())).sort((a,b)=>a.date.localeCompare(b.date))}
 function monthPayments(){return db.payments.filter(p=>p.date.startsWith(curMonth())).sort((a,b)=>a.date.localeCompare(b.date))}
+function dailyEntries(){let d=$('dailyDate').value;return db.entries.filter(e=>e.date==d).sort((a,b)=>String(a.doNo).localeCompare(String(b.doNo)))}
 function calc(e){e.totalCost=e.qty*e.costRate+e.toll1+e.toll2;e.totalRate=e.qty*e.unit;e.profit=e.totalRate-e.totalCost;return e}
 function autoRate(){let v=$('veh').value.trim();if(db.rates[v])$('costRate').value=db.rates[v]}
 function saveSettings(){db.settings[curMonth()]={custRate:+$('custRate').value,toll2:+$('toll2').value,prevBal:+$('prevBal').value};save();alert('Fixed for this month')}
@@ -126,16 +141,64 @@ function carryBalance(){
 }
 function addEntry(){
  let e={id:Date.now(),date:$('date').value,veh:$('veh').value.trim(),doNo:$('doNo').value.trim(),mat:$('mat').value,qty:+$('qty').value,costRate:+$('costRate').value,toll1:+$('toll1').value,toll2:+$('toll2').value,unit:+$('custRate').value};
- if(!e.date||!e.veh||!e.qty)return alert('Date, Vehicle aur Qty lazmi hai');
- if(db.entries.some(x=>x.doNo==e.doNo&&e.doNo))return alert('Ye DO No pehle se hai');
+ if(!e.date||!e.veh||!e.qty)return alert('Date, Vehicle and Qty are required');
+ if(db.entries.some(x=>x.doNo==e.doNo&&e.doNo))return alert('This DO No already exists');
  db.rates[e.veh]=e.costRate;db.entries.push(calc(e));
- $('month').value=e.date.slice(0,7);loadSettings();save();
+ $('month').value=e.date.slice(0,7);$('dailyDate').value=e.date;loadSettings();save();
 }
 function delEntry(id){if(confirm('Delete entry?')){db.entries=db.entries.filter(e=>e.id!=id);save()}}
 function editEntry(id){let e=db.entries.find(x=>x.id==id);let q=prompt('Qty',e.qty);if(q===null)return;e.qty=+q;let t=prompt('Toll 1',e.toll1);if(t!==null)e.toll1=+t;calc(e);save()}
 function addPayment(){let p={id:Date.now(),date:$('pDate').value,amount:+$('pAmt').value,note:$('pNote').value};
- if(!p.date||!p.amount)return alert('Date aur Amount likho');db.payments.push(p);save()}
+ if(!p.date||!p.amount)return alert('Enter Date and Amount');db.payments.push(p);save()}
 function delPay(id){db.payments=db.payments.filter(p=>p.id!=id);save()}
+function dailyTotals(){
+ let es=monthEntries(),ps=monthPayments(),ds=dailyEntries();
+ let mQty=es.reduce((a,e)=>a+e.qty,0),mRate=es.reduce((a,e)=>a+calc(e).totalRate,0);
+ let dQty=ds.reduce((a,e)=>a+e.qty,0),dRate=ds.reduce((a,e)=>a+calc(e).totalRate,0);
+ let paid=ps.reduce((a,p)=>a+p.amount,0),prev=+$('prevBal').value||0;
+ let bal=prev+mRate*1.05-paid;
+ return {es,ps,ds,mQty,mRate,dQty,dRate,paid,prev,bal};
+}
+function renderDaily(){
+ let t=dailyTotals();
+ $('dailyRows').innerHTML=t.ds.length?t.ds.map((e,i)=>`<tr><td>${i+1}</td><td>${e.date}</td><td>${e.veh}</td><td>${e.doNo}</td><td>${e.mat}</td><td>${money(e.qty)}</td><td>${money(e.unit)}</td><td>${money(e.totalRate)}</td></tr>`).join(''):'<tr><td colspan="8">No entry on this date</td></tr>';
+ $('dailySummary').innerHTML=
+ `Daily Date: <b>${$('dailyDate').value}</b><br>`+
+ `Today Loads: <b>${t.ds.length}</b> | Today Qty: <b>${money(t.dQty)}</b><br>`+
+ `Today Amount: <b>${money(t.dRate)}</b> | Tax 5%: <b>${money(t.dRate*.05)}</b> | Today Total: <b>${money(t.dRate*1.05)}</b><hr>`+
+ `Month Total Qty: <b>${money(t.mQty)}</b><br>`+
+ `Month Total: <b>${money(t.mRate)}</b> | Tax 5%: <b>${money(t.mRate*.05)}</b> | Total Amount: <b>${money(t.mRate*1.05)}</b><br>`+
+ `Previous Invoice Balance: <b>${money(t.prev)}</b><br>`+
+ `Received: <b>${money(t.paid)}</b><br>`+
+ `<b style="color:#b42318">Total Balance: ${money(t.bal)} AED</b>`;
+}
+function shareDailyWhatsApp(){
+ let t=dailyTotals();
+ let lines=t.ds.map((e,i)=>`${i+1}. ${e.date} | Veh ${e.veh} | DO ${e.doNo} | ${e.mat} | Qty ${money(e.qty)} | Amount ${money(e.totalRate)}`).join('\n');
+ let txt=`TARIFI WAY TRANSPORT\nCustomer Daily Update\nDate: ${$('dailyDate').value}\n\n${lines||'No entry today'}\n\nToday Qty: ${money(t.dQty)}\nToday Amount: ${money(t.dRate)}\nTax 5%: ${money(t.dRate*.05)}\nToday Total: ${money(t.dRate*1.05)}\n\nMonth Total Qty: ${money(t.mQty)}\nMonth Total Amount: ${money(t.mRate*1.05)}\nPrevious Balance: ${money(t.prev)}\nReceived: ${money(t.paid)}\nTotal Balance: ${money(t.bal)} AED`;
+ window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');
+}
+function printDaily(){
+ let t=dailyTotals();
+ let rows=t.ds.map((e,i)=>`<tr><td>${i+1}</td><td>${e.date}</td><td>${e.veh}</td><td>${e.doNo}</td><td>${e.mat}</td><td>${money(e.qty)}</td><td>${money(e.unit)}</td><td>${money(e.totalRate)}</td></tr>`).join('');
+ let w=window.open('');
+ w.document.write(`<!DOCTYPE html><html><head><title>Daily Update ${$('dailyDate').value}</title><style>body{font-family:Arial;color:#0a2540;margin:30px}h2{text-align:center;margin:0}h3{text-align:center;color:#555}table{width:100%;border-collapse:collapse;margin-top:20px}th{background:#0a2540;color:#fff;padding:10px}td{border:1px solid #ddd;padding:9px;text-align:center}.sum{margin-top:20px;line-height:1.9;font-size:16px;text-align:right}</style></head><body><h2>TARIFI WAY PASSENGER TRANSPORT BY RENTED BUSES</h2><h3>Customer Daily Update - ${$('dailyDate').value}<br>CASTLE ROCK BUILDING MATERIAL L.L.C.O.P.C</h3><table><tr><th>SNO</th><th>Date</th><th>Veh No</th><th>DO No</th><th>Material</th><th>Qty</th><th>Rate</th><th>Amount</th></tr>${rows}</table><div class="sum">Today Qty: <b>${money(t.dQty)}</b><br>Today Amount: <b>${money(t.dRate)}</b><br>Tax 5%: <b>${money(t.dRate*.05)}</b><br>Today Total: <b>${money(t.dRate*1.05)}</b><hr>Month Total Qty: <b>${money(t.mQty)}</b><br>Month Total Amount: <b>${money(t.mRate*1.05)}</b><br>Previous Balance: <b>${money(t.prev)}</b><br>Received: <b>${money(t.paid)}</b><br><b>Total Balance: ${money(t.bal)} AED</b></div></body></html>`);
+ w.document.close();setTimeout(()=>w.print(),500);
+}
+function exportDailyExcel(){
+ let t=dailyTotals();
+ let data=t.ds.map((e,i)=>({SNO:i+1,DATE:e.date,'VEH NO':e.veh,'DO NO':e.doNo,MATERIAL:e.mat,QTY:e.qty,RATE:e.unit,AMOUNT:e.totalRate}));
+ data.push({});data.push({DATE:'Today Qty',QTY:t.dQty,AMOUNT:t.dRate});
+ data.push({DATE:'Tax 5%',AMOUNT:t.dRate*.05});
+ data.push({DATE:'Today Total',AMOUNT:t.dRate*1.05});
+ data.push({DATE:'Month Total Qty',QTY:t.mQty,AMOUNT:t.mRate*1.05});
+ data.push({DATE:'Previous Balance',AMOUNT:t.prev});
+ data.push({DATE:'Received',AMOUNT:t.paid});
+ data.push({DATE:'Total Balance',AMOUNT:t.bal});
+ let ws=XLSX.utils.json_to_sheet(data),wb=XLSX.utils.book_new();
+ XLSX.utils.book_append_sheet(wb,ws,'Daily Update');
+ XLSX.writeFile(wb,'Customer_Daily_'+$('dailyDate').value+'.xlsx');
+}
 function render(){
  let es=monthEntries(),ps=monthPayments();
  $('sheetTitle').innerText='Entries - '+curMonth();
@@ -146,6 +209,7 @@ function render(){
  $('sProfit').innerText=money(rate-cost);$('sBal').innerText=money(bal);
  $('pRows').innerHTML=ps.map(p=>`<tr><td>${p.date}</td><td>${money(p.amount)}</td><td>${p.note||''}</td><td class="noprint"><button class="red" onclick="delPay(${p.id})">Delete</button></td></tr>`).join('');
  $('paySummary').innerHTML=`Previous Balance: <b>${money(prev)}</b> | Invoice: <b>${money(rate)}</b> | Tax 5%: <b>${money(rate*.05)}</b> | Received: <b>${money(paid)}</b> | <b>Total Balance: ${money(bal)}</b>`;
+ renderDaily();
 }
 function exportExcel(){
  let data=monthEntries().map((e,i)=>({SNO:i+1,DATE:e.date,'VEH NO':e.veh,'DO NO':e.doNo,MATERIAL:e.mat,QTY:e.qty,'TRNP CHARGE':e.costRate,'TOLL 1':e.toll1,'TOLL 2':e.toll2,'TOTAL COST':e.totalCost,UNIT:e.unit,'TOTAL RATE':e.totalRate,PROFIT:e.profit}));
@@ -154,7 +218,7 @@ function exportExcel(){
 }
 function makeInvoice(){
  let es=monthEntries(),qty=es.reduce((a,e)=>a+e.qty,0),rate=es.reduce((a,e)=>a+e.totalRate,0);
- if(!qty)return alert('Entries khali hain');
+ if(!qty)return alert('Entries are empty');
  let invNo=prompt('Invoice No','0010316');if(!invNo)return;
  let m=curMonth(),last=new Date(m.slice(0,4),m.slice(5,7),0);
  let invDate=String(last.getDate()).padStart(2,'0')+'-'+m.slice(5,7)+'-'+m.slice(0,4);
@@ -207,36 +271,29 @@ $('file').onchange=async ev=>{
     db.entries.push(calc({id:Date.now()+added,date,veh:String(r[2]),doNo:String(r[3]),mat:r[4],qty:+r[5],costRate:+r[6],toll1:+r[7],toll2:+r[8],unit:+r[10]}));added++;}
   }
  });
- save();alert(added+' entries import ho gayin');
+ save();alert(added+' entries imported');
 };
 let now=new Date();$('month').value='2026-12';
-$('date').value=now.toISOString().slice(0,10);$('pDate').value=$('date').value;
+$('date').value=now.toISOString().slice(0,10);$('pDate').value=$('date').value;$('dailyDate').value=$('date').value;
 $('month').onchange=()=>{loadSettings();render()};
 loadSettings();render();
 </script></body></html>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script>
 let v=document.querySelector('[placeholder="Vehicle No"]'),b=document.createElement('button'),f=document.createElement('input');
-b.textContent='📷 پرچی کی تصویر';b.style.cssText='width:100%;padding:14px;margin:8px 0;background:#1565c0;color:#fff;border:0;border-radius:10px;font-size:17px';
+b.textContent='Slip Photo';b.style.cssText='width:100%;padding:14px;margin:8px 0;background:#1565c0;color:#fff;border:0;border-radius:10px;font-size:17px';
 f.type='file';f.accept='image/*';f.hidden=1;v.before(b,f);b.onclick=()=>f.click();
 let S=(p,x)=>{let e=document.querySelector('[placeholder="'+p+'"]');if(e&&x)e.value=x};
-f.onchange1=async()=>{b.textContent='⏳ پڑھ رہا ہے...';let t=(await Tesseract.recognize(f.files[0],'eng')).data.text;
-S('Vehicle No',(t.match(/(\d{4,6})\s*[- ]?AUH/i)||[])[1]);
-S('DO No',(t.match(/20\d{2}[_\-\s](\d{4,6})/)||[])[1]);
-S('Qty',(t.match(/Net[^0-9]*(\d+\.\d+)/i)||[])[1]);
-let d=t.match(/(\d{2})\/(\d{2})\/(20\d{2})/),i=document.querySelector('input');
-if(d)i.value=i.type=='date'?d[3]+'-'+d[2]+'-'+d[1]:d[1]+'-'+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d[2]-1]+'-'+d[3];
-b.textContent='✅ چیک کر کے Add Entry دباؤ'};
-</script>
-<script>
-f.onchange=async()=>{b.textContent='⏳ پڑھ رہا ہے...';
-let t=(await Tesseract.recognize(f.files[0],'eng')).data.text.replace(/,/g,'.'); alert(t);
+f.onchange=async()=>{b.textContent='Reading slip...';
+let t=(await Tesseract.recognize(f.files[0],'eng')).data.text.replace(/,/g,'.');
 S('Vehicle No',(t.match(/(\d{4,6})\s*[- ]?AUH/i)||[])[1]);
 S('DO No',(t.match(/20\d{2}[_-\s]*(\d{4,6})/)||[])[1]);
 let n=t.match(/Net[^0-9]*(\d+\.?\d+)/i),g=t.match(/Gross[^0-9]*(\d+\.\d+)/i),r=t.match(/Tare[^0-9]*(\d+\.\d+)/i),q=n?n[1]:(g&&r?(g[1]-r[1]).toFixed(2):null);
 if(!q){let a=[...t.matchAll(/\b(\d{2}\.\d{2})\b/g)].map(x=>+x[1]).filter(x=>x>50&&x<100);if(a.length)q=a[a.length-1]}
 S('Qty',q>1000?q/100:q);
 let d=t.match(/(\d{2})[\/\-.](\d{2})[\/\-.](20\d{2})/),i=document.getElementById('date');
-if(d&&i)i.value=i.type=='date'?d[3]+'-'+d[2]+'-'+d[1]:d[1]+'-'+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d[2]-1]+'-'+d[3];
-b.textContent='✅ چیک کر کے Add Entry دباؤ'};
+if(d&&i)i.value=d[3]+'-'+d[2]+'-'+d[1];
+let vehNo=document.querySelector('[placeholder="Vehicle No"]').value;
+if(vehNo&&typeof autoRate=='function')autoRate();
+b.textContent='Check and press Add Entry'};
 </script>
