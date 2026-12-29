@@ -326,3 +326,90 @@ let vehNo=document.querySelector('[placeholder="Vehicle No"]').value;
 if(vehNo&&typeof autoRate=='function')autoRate();
 b.textContent='Check and press Add Entry'};
 </script>
+<script>
+// ===== PART 1: SIDEBAR + CUSTOMERS =====
+(function(){
+let customers=JSON.parse(localStorage.getItem('tarifiCustomers')||'["CASTLE ROCK BUILDING MATERIAL L.L.C.O.P.C"]');
+let current=localStorage.getItem('tarifiCurrentCustomer')||customers[0];
+
+let style=document.createElement('style');
+style.textContent=`
+#menuBtn{position:fixed;top:10px;left:10px;width:auto;padding:10px 14px;z-index:999;background:#c9a227;color:#0a2540}
+#sideBar{position:fixed;top:0;left:-290px;width:270px;height:100%;background:#0a2540;color:#fff;z-index:1000;padding:18px;transition:.3s;overflow:auto}
+#sideBar.open{left:0}
+#sideBar h3{color:#c9a227;margin-top:35px}
+.custBtn{background:#173a5e;text-align:left;margin:7px 0}
+.custBtn.active{background:#c9a227;color:#0a2540}
+.custRow{display:flex;gap:6px}.custRow .custBtn{flex:1}
+.editBtn{width:48px;margin:7px 0;background:#555}
+#closeSide{position:absolute;top:10px;right:10px;width:42px;background:#b42318}
+@media print{#menuBtn,#sideBar{display:none!important}}
+`;
+document.head.appendChild(style);
+
+let btn=document.createElement('button');
+btn.id='menuBtn';btn.textContent='☰ Menu';
+document.body.appendChild(btn);
+
+let side=document.createElement('div');
+side.id='sideBar';
+side.innerHTML=`
+<button id="closeSide">✕</button>
+<h3>Customers</h3>
+<div id="custList"></div>
+<button class="green" id="addCust" style="margin-top:14px">+ New Customer</button>
+<p style="opacity:.8;font-size:13px;line-height:1.6">Har customer ka alag hisab dusre hisse me aayega.</p>`;
+document.body.appendChild(side);
+
+function saveCust(){
+ localStorage.setItem('tarifiCustomers',JSON.stringify(customers));
+ localStorage.setItem('tarifiCurrentCustomer',current);
+}
+function draw(){
+ let list=document.getElementById('custList');
+ list.innerHTML='';
+ customers.forEach(function(name,i){
+  let row=document.createElement('div');row.className='custRow';
+  let b=document.createElement('button');
+  b.className='custBtn'+(name===current?' active':'');
+  b.textContent=name;
+  b.onclick=function(){
+   current=name;saveCust();draw();
+   let h=document.querySelector('header small');
+   if(h)h.textContent=name;
+   side.classList.remove('open');
+  };
+  let e=document.createElement('button');
+  e.className='editBtn';e.textContent='✏️';
+  e.onclick=function(){
+   let n=prompt('Customer ka naya naam',name);
+   if(!n||!n.trim())return;
+   n=n.trim();
+   if(customers.includes(n))return alert('Ye naam pehle se hai');
+   customers[i]=n;
+   if(current===name)current=n;
+   saveCust();draw();
+   let h=document.querySelector('header small');
+   if(h)h.textContent=current;
+  };
+  row.appendChild(b);row.appendChild(e);list.appendChild(row);
+ });
+}
+btn.onclick=function(){side.classList.add('open')};
+document.getElementById('closeSide').onclick=function(){side.classList.remove('open')};
+document.getElementById('addCust').onclick=function(){
+ let n=prompt('Naye Customer ka naam likho');
+ if(!n||!n.trim())return;
+ n=n.trim();
+ if(customers.includes(n))return alert('Ye Customer pehle se hai');
+ customers.push(n);current=n;saveCust();draw();
+ let h=document.querySelector('header small');
+ if(h)h.textContent=current;
+ side.classList.remove('open');
+ alert('Customer add ho gaya: '+n);
+};
+let h=document.querySelector('header small');
+if(h)h.textContent=current;
+draw();
+})();
+</script>
