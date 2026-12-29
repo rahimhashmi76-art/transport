@@ -1020,3 +1020,28 @@ window.prompt=function(msg,def){
 };
 })();
 </script>
+<script>
+// ===== CUSTOMER NAME V4 - BYPASS OLD CODE =====
+(function(){
+function bad(t){
+ return !t||t.length<3||
+ /income|expense|paisay|aaye|gaye|crushed|\bMM\b/i.test(t);
+}
+let oldPrompt=window.prompt;
+window.prompt=function(msg,def){
+ if(msg&&msg.indexOf('Customer ka naam')===0){
+  let name=localStorage.getItem('rvCustomerName')||'';
+  if(bad(name))name='';
+  // Different words, so old code cannot interfere
+  let ans=oldPrompt('Customer Name:',name);
+  if(ans&&!bad(ans))localStorage.setItem('rvCustomerName',ans.trim());
+  return ans;
+ }
+ return oldPrompt(msg,def);
+};
+})();
+</script>
+
+
+
+
