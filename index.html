@@ -869,3 +869,60 @@ function addButtons(){
 setInterval(addButtons,700);addButtons();
 })();
 </script>
+<script>
+// ===== DIGITAL SIGN / STAMP =====
+(function(){
+function addBtn(){
+ if(document.getElementById('signBtn'))return;
+ let btn=document.createElement('button');
+ btn.id='signBtn';
+ btn.textContent=localStorage.getItem('rvSign')?'✍ Sign Badlo':'✍ Sign / Stamp Lagao';
+ btn.style.cssText='display:block;width:100%;padding:13px;margin:10px 0;background:#b35c00;color:#fff;border:0;border-radius:9px;font-size:16px';
+ btn.onclick=function(){
+  let inp=document.createElement('input');
+  inp.type='file';inp.accept='image/*';
+  inp.onchange=function(){
+   let f=inp.files[0];if(!f)return;
+   let r=new FileReader();
+   r.onload=function(){
+    let img=new Image();
+    img.onload=function(){
+     let c=document.createElement('canvas');
+     let scale=Math.min(1,600/img.width);
+     c.width=img.width*scale;c.height=img.height*scale;
+     c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+     localStorage.setItem('rvSign',c.toDataURL('image/png'));
+     btn.textContent='✍ Sign Badlo';
+     alert('Sign lag gaya ✅ Ab har Voucher par khud aayega');
+    };
+    img.src=r.result;
+   };
+   r.readAsDataURL(f);
+  };
+  inp.click();
+ };
+ let els=[...document.querySelectorAll('div,button,h3,h4')];
+ let target=els.find(e=>e.children.length===0&&e.textContent.includes('Rate Fix Karo'));
+ if(target&&target.parentElement)target.parentElement.appendChild(btn);
+}
+setInterval(addBtn,800);addBtn();
+
+// Voucher khulte hi sign ghusa do
+let oldOpen=window.open;
+window.open=function(){
+ let w=oldOpen.apply(window,arguments);
+ if(w&&w.document){
+  let oldWrite=w.document.write.bind(w.document);
+  w.document.write=function(html){
+   let sign=localStorage.getItem('rvSign');
+   if(sign&&typeof html==='string'&&html.includes("Receiver's Signature")){
+    html=html.replace("Receiver's Signature ___________________",
+     '<img src="'+sign+'" style="height:65px;display:block;margin-bottom:2px">Receiver\'s Signature ___________________');
+   }
+   return oldWrite(html);
+  };
+ }
+ return w;
+};
+})();
+</script>
