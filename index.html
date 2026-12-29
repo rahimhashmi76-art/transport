@@ -413,3 +413,58 @@ if(h)h.textContent=current;
 draw();
 })();
 </script>
+<script>
+// ===== PART 2: HAR CUSTOMER KA ALAG HISAB =====
+(function(){
+const CASTLE='CASTLE ROCK BUILDING MATERIAL L.L.C.O.P.C';
+function curCust(){return localStorage.getItem('tarifiCurrentCustomer')||CASTLE}
+function custOf(x){return x.customer||CASTLE}
+function setKey(){let c=curCust();return c===CASTLE?curMonth():curMonth()+'|'+c}
+
+monthEntries=function(){
+ return db.entries.filter(e=>custOf(e)===curCust()&&e.date.startsWith(curMonth()))
+ .sort((a,b)=>a.date.localeCompare(b.date));
+};
+monthPayments=function(){
+ return db.payments.filter(p=>custOf(p)===curCust()&&p.date.startsWith(curMonth()))
+ .sort((a,b)=>a.date.localeCompare(b.date));
+};
+dailyEntries=function(){
+ let d=$('dailyDate').value;
+ return db.entries.filter(e=>custOf(e)===curCust()&&e.date==d)
+ .sort((a,b)=>String(a.doNo).localeCompare(String(b.doNo)));
+};
+saveSettings=function(){
+ db.settings[setKey()]={custRate:+$('custRate').value,toll2:+$('toll2').value,prevBal:+$('prevBal').value};
+ save();alert('Fixed for '+curCust());
+};
+loadSettings=function(){
+ let s=db.settings[setKey()];
+ if(s){$('custRate').value=s.custRate??40;$('toll2').value=s.toll2??300;$('prevBal').value=s.prevBal??0;}
+ else{$('custRate').value=40;$('toll2').value=300;$('prevBal').value=0;}
+};
+addEntry=function(){
+ let e={id:Date.now(),customer:curCust(),date:$('date').value,veh:$('veh').value.trim(),
+ doNo:$('doNo').value.trim(),mat:$('mat').value,qty:+$('qty').value,
+ costRate:+$('costRate').value,toll1:+$('toll1').value,toll2:+$('toll2').value,unit:+$('custRate').value};
+ if(!e.date||!e.veh||!e.qty)return alert('Date, Vehicle and Qty are required');
+ if(e.doNo&&db.entries.some(x=>custOf(x)===curCust()&&String(x.doNo)===String(e.doNo)))
+  return alert('This DO No already exists for this customer');
+ db.rates[e.veh]=e.costRate;db.entries.push(calc(e));
+ $('month').value=e.date.slice(0,7);$('dailyDate').value=e.date;loadSettings();save();
+};
+addPayment=function(){
+ let p={id:Date.now(),customer:curCust(),date:$('pDate').value,amount:+$('pAmt').value,note:$('pNote').value};
+ if(!p.date||!p.amount)return alert('Enter Date and Amount');
+ db.payments.push(p);save();
+};
+
+// Customer badle to hisab bhi badal jaye
+let lastCust=curCust();
+setInterval(function(){
+ if(curCust()!==lastCust){lastCust=curCust();loadSettings();render();}
+},400);
+
+loadSettings();render();
+})();
+</script>
