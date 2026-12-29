@@ -926,3 +926,35 @@ window.open=function(){
 };
 })();
 </script>
+<script>
+// ===== VOUCHER THEEK KARO: STAMP BARA + ACCOUNTANT TARAF + BANK =====
+(function(){
+let oldOpen=window.open;
+window.open=function(){
+ let w=oldOpen.apply(window,arguments);
+ if(w&&w.document){
+  let oldWrite=w.document.write.bind(w.document);
+  w.document.write=function(html){
+   if(typeof html==='string'&&html.includes('RECEIPT VOUCHER')){
+    // Company naam na kate
+    html=html.replace('body{font-family:Arial;color:#111}',
+      'body{font-family:Arial;color:#111;padding-top:18px}');
+    // Bank / Cheque ulta theek karo
+    html=html.replace(/by Cash \/ Cheque No <span class="line">([A-Z]{3,}) ([\d ]+)<\/span> Bank <span class="line" style="min-width:130px">Account<\/span>/,
+      'by Cash / Cheque No <span class="line">$2</span> Bank <span class="line" style="min-width:130px">$1</span>');
+    // Stamp Receiver se hata kar Accountant par, bara karke
+    let m=html.match(/<img src="data:image[^"]+"[^>]*>/);
+    if(m){
+     let img=m[0].replace(/height:\d+px/,'height:115px');
+     html=html.replace(m[0],'');
+     html=html.replace('Accountant ___________________',
+       img+'Accountant ___________________');
+    }
+   }
+   return oldWrite(html);
+  };
+ }
+ return w;
+};
+})();
+</script>
