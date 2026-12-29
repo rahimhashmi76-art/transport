@@ -1041,7 +1041,58 @@ window.prompt=function(msg,def){
 };
 })();
 </script>
-
+<script>
+// ===== CUSTOMER NAAM DIRECT UPAR SE =====
+(function(){
+function findName(){
+ let els=[...document.querySelectorAll('div,span,p,h1,h2,h3')];
+ for(let e of els){
+  if(e.children.length>0)continue;
+  let t=e.textContent.trim().replace(/\s+/g,' ');
+  let r=e.getBoundingClientRect();
+  if(r.top<0||r.top>220)continue;
+  if(t.length<6||t.length>80)continue;
+  if(/TARIFI WAY|TRANSPORT BY|RENTED BUSES|Online|Menu|Connected/i.test(t))continue;
+  if(!/[A-Za-z]{3}/.test(t))continue;
+  return t;
+ }
+ return '';
+}
+let oldPrompt=window.prompt;
+window.prompt=function(msg,def){
+ if(msg&&(msg.indexOf('Customer ka naam')===0||msg.indexOf('Customer Name')===0)){
+  let name=findName();
+  if(name)return name;
+  return oldPrompt('Customer Name:','');
+ }
+ return oldPrompt(msg,def);
+};
+})();
+</script>
+<script>
+// ===== VOUCHER PRINT + CLOSE BUTTON =====
+(function(){
+let oldOpen=window.open;
+window.open=function(){
+ let w=oldOpen.apply(window,arguments);
+ if(w&&w.document){
+  let oldWrite=w.document.write.bind(w.document);
+  w.document.write=function(html){
+   if(typeof html==='string'&&html.includes('RECEIPT VOUCHER')){
+    let bar='<style>@media print{#rvBar{display:none}}</style>'
+     +'<div id="rvBar" style="position:fixed;bottom:0;left:0;right:0;background:#222;padding:12px;display:flex;gap:10px;z-index:999">'
+     +'<button onclick="window.print()" style="flex:1;padding:15px;font-size:18px;background:#0a7d2c;color:#fff;border:0;border-radius:9px">🖨 Print</button>'
+     +'<button onclick="window.close()" style="flex:1;padding:15px;font-size:18px;background:#c0392b;color:#fff;border:0;border-radius:9px">✕ Close</button>'
+     +'</div><div style="height:80px"></div>';
+    html=html.replace('</body>',bar+'</body>');
+   }
+   return oldWrite(html);
+  };
+ }
+ return w;
+};
+})();
+</script>
 
 
 
