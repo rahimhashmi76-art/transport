@@ -557,3 +557,32 @@ if(side){
 }
 })();
 </script>
+<script>
+// ===== CUSTOMER PAYMENT AUTO PERSONAL SHEET ME =====
+(function(){
+let busy=false;
+function syncPayments(){
+ if(busy||!db.payments)return;
+ if(!db.personal)db.personal=[];
+ let added=false;
+ db.payments.forEach(function(p){
+  let pehleSeHai=db.personal.some(function(x){return x.autoPayId==p.id});
+  if(!pehleSeHai){
+   db.personal.push({
+    id:Date.now()+Math.floor(Math.random()*100000),
+    autoPayId:p.id,
+    date:p.date,
+    type:'Income',
+    cat:'Customer Payment',
+    amount:+p.amount,
+    note:(p.customer||'CASTLE ROCK')+' | '+(p.note||'')
+   });
+   added=true;
+  }
+ });
+ if(added){busy=true;save();busy=false;}
+}
+setInterval(syncPayments,1000);
+syncPayments();
+})();
+</script>
