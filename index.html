@@ -763,3 +763,15 @@ setInterval(function(){if(page.classList.contains('open'))drawFull()},1000);
 drawFull();
 })();
 </script>
+<script>
+// ===== TOTAL RATE KA NAAM TOTAL AMOUNT =====
+(function(){
+function renameRate(){
+ document.querySelectorAll('div,th').forEach(function(e){
+  if(e.children.length===0&&e.textContent.trim()==='Total Rate')
+   e.textContent='Total Amount';
+ });
+}
+setInterval(renameRate,500);renameRate();
+})();
+</script>
