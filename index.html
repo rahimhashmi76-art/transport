@@ -1170,3 +1170,18 @@ im.style.width='340px';im.style.maxWidth='340px';im.style.height='auto';
 });
 },500);
 </script>
+<script>
+setInterval(function(){
+if(!document.body||document.body.innerText.indexOf('RECEIPT VOUCHER')<0)return;
+var els=[].slice.call(document.querySelectorAll('div,section'));
+var box=els.filter(function(e){return e.innerText&&e.innerText.indexOf('RECEIPT VOUCHER')>-1&&e.innerText.indexOf('Receiver')>-1;}).sort(function(a,b){return a.innerHTML.length-b.innerHTML.length;})[0];
+if(box){
+box.style.transform='scale(.62)';
+box.style.transformOrigin='top left';
+box.style.width='100%';
+}
+document.querySelectorAll('img').forEach(function(im){
+im.style.width='340px';im.style.maxWidth='340px';im.style.height='auto';
+});
+},500);
+</script>
