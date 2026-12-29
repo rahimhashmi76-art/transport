@@ -997,3 +997,26 @@ window.prompt=function(msg,def){
 };
 })();
 </script>
+<script>
+// ===== CUSTOMER NAME V3 =====
+(function(){
+function bad(t){
+ return !t||t.length<3||t.length>70||
+ /menu|voucher|delete|payments|personal|rate fix|new entry|add payment|refresh|total|balance|invoice|received|previous|tax|sign|stamp|income|expense|paisay|aaye|gaye/i.test(t)||
+ /\bMM\b|CRUSHED|AGGREGATE|SAND|STONE|ADCB|ADIB/i.test(t)||
+ /^[\d,.\-\/ ]+$/.test(t);
+}
+let oldPrompt=window.prompt;
+window.prompt=function(msg,def){
+ if(msg&&msg.indexOf('Customer ka naam')===0){
+  let name=def||'';
+  if(bad(name))name=localStorage.getItem('rvCustomerName')||'';
+  if(bad(name))name='';
+  let ans=oldPrompt(msg,name);
+  if(ans&&!bad(ans))localStorage.setItem('rvCustomerName',ans.trim());
+  return ans;
+ }
+ return oldPrompt(msg,def);
+};
+})();
+</script>
