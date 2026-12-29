@@ -468,3 +468,92 @@ setInterval(function(){
 loadSettings();render();
 })();
 </script>
+<script>
+// ===== PERSONAL SHEET =====
+(function(){
+if(!db.personal)db.personal=[];
+let style=document.createElement('style');
+style.textContent=`
+#personalPage{position:fixed;inset:0;background:#f4f6f8;z-index:1100;overflow:auto;padding:14px;display:none}
+#personalPage.open{display:block}
+@media print{#personalPage{display:none!important}}
+`;
+document.head.appendChild(style);
+
+let page=document.createElement('div');
+page.id='personalPage';
+page.innerHTML=`
+<button class="red" id="closePersonal" style="width:auto;padding:12px 18px">✕ Band Karo</button>
+<h2 style="text-align:center;color:#123c69">👤 MY PERSONAL SHEET</h2>
+<div class="card"><div class="grid">
+<div><label>Month</label><input type="month" id="perMonth"></div>
+<div>Total Income<div class="stat" id="perIncome">0</div></div>
+<div>Total Expense<div class="stat" id="perExpense">0</div></div>
+<div>Balance<div class="stat" id="perBalance">0</div></div>
+</div></div>
+<div class="card"><h3>New Personal Entry</h3><div class="grid">
+<input type="date" id="perDate">
+<select id="perType"><option value="Income">Income - Paisay Aaye</option><option value="Expense">Expense - Kharcha</option></select>
+<select id="perCat"><option>Diesel</option><option>Driver</option><option>Salik / Toll</option><option>Repair / Maintenance</option><option>Customer Payment</option><option>Ghar Kharcha</option><option>Other</option></select>
+<input type="number" step="0.01" id="perAmt" placeholder="Amount">
+<input id="perNote" placeholder="Note">
+<button class="green" id="addPersonal">Add</button>
+</div></div>
+<div class="card"><div class="scroll"><table>
+<thead><tr><th>Date</th><th>Type</th><th>Category</th><th>Amount</th><th>Note</th><th>Action</th></tr></thead>
+<tbody id="perRows"></tbody></table></div></div>`;
+document.body.appendChild(page);
+
+let today=new Date().toISOString().slice(0,10);
+document.getElementById('perDate').value=today;
+document.getElementById('perMonth').value=today.slice(0,7);
+
+function drawPersonal(){
+ if(!db.personal)db.personal=[];
+ let m=document.getElementById('perMonth').value;
+ let list=db.personal.filter(x=>x.date.startsWith(m)).sort((a,b)=>a.date.localeCompare(b.date));
+ let inc=list.filter(x=>x.type==='Income').reduce((a,x)=>a+x.amount,0);
+ let exp=list.filter(x=>x.type==='Expense').reduce((a,x)=>a+x.amount,0);
+ document.getElementById('perIncome').innerText=money(inc);
+ document.getElementById('perExpense').innerText=money(exp);
+ document.getElementById('perBalance').innerText=money(inc-exp);
+ document.getElementById('perRows').innerHTML=list.length?list.map(x=>
+ `<tr><td>${x.date}</td><td>${x.type}</td><td>${x.cat}</td><td>${money(x.amount)}</td><td>${x.note||''}</td>
+ <td><button class="red" onclick="delPersonal(${x.id})">Delete</button></td></tr>`).join('')
+ :'<tr><td colspan="6">Is month koi entry nahi</td></tr>';
+}
+window.delPersonal=function(id){
+ if(confirm('Delete kar dun?')){db.personal=db.personal.filter(x=>x.id!=id);save();drawPersonal();}
+};
+document.getElementById('addPersonal').onclick=function(){
+ let amt=+document.getElementById('perAmt').value;
+ let date=document.getElementById('perDate').value;
+ if(!date||!amt)return alert('Date aur Amount likho');
+ if(!db.personal)db.personal=[];
+ db.personal.push({id:Date.now(),date:date,
+  type:document.getElementById('perType').value,
+  cat:document.getElementById('perCat').value,
+  amount:amt,note:document.getElementById('perNote').value});
+ document.getElementById('perMonth').value=date.slice(0,7);
+ document.getElementById('perAmt').value='';
+ document.getElementById('perNote').value='';
+ save();drawPersonal();
+};
+document.getElementById('perMonth').onchange=drawPersonal;
+document.getElementById('closePersonal').onclick=function(){page.classList.remove('open')};
+
+// Menu me Personal Sheet ka button
+let side=document.getElementById('sideBar');
+if(side){
+ let b=document.createElement('button');
+ b.textContent='👤 Personal Sheet';
+ b.style.cssText='background:#c9a227;color:#0a2540;margin-top:22px';
+ b.onclick=function(){
+  side.classList.remove('open');
+  page.classList.add('open');
+  drawPersonal();
+ };
+ side.appendChild(b);
+}
+})();
+</script>
