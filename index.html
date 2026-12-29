@@ -106,7 +106,7 @@ function save(){
  localStorage.setItem('tarifiDB',JSON.stringify(db));render();
  if(cloudReady&&!applyingCloud){
   $('cloudStatus').innerText='Saving online...';
-  cloudRef.set({data:JSON.stringify(db),[STRIPPED]
+    cloudRef.set({data:JSON.stringify(db)})
    .then(()=>$('cloudStatus').innerText='Saved Online')
    .catch(e=>$('cloudStatus').innerText='Online save error: '+e.message);
  }
