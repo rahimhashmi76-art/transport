@@ -958,3 +958,42 @@ window.open=function(){
 };
 })();
 </script>
+<script>
+// ===== CUSTOMER NAME V2: NO MATERIAL NAME =====
+(function(){
+function bad(t){
+ return !t||t.length<3||t.length>70||
+ /menu|voucher|delete|payments|personal|rate fix|new entry|add payment|refresh|band karo|total|balance|invoice|received|previous|tax|sign|stamp|being|transport charges/i.test(t)||
+ /\bMM\b|CRUSHED|AGGREGATE|SAND|STONE|ADCB|ADIB/i.test(t)||
+ /^[\d,.\-\/ ]+$/.test(t);
+}
+function findName(){
+ for(let i of document.querySelectorAll('input')){
+  let v=(i.value||'').trim();
+  if(i.type==='text'&&!bad(v)&&!/gadi|rate|qty|amount|note|cheque|bank/i.test(i.placeholder||''))return v;
+ }
+ for(let s of document.querySelectorAll('select')){
+  let t=s.options[s.selectedIndex]?.text?.trim();
+  if(t&&!bad(t))return t;
+ }
+ for(let e of document.querySelectorAll('.active,.selected,[aria-selected="true"]')){
+  let t=e.textContent.trim().replace(/\s+/g,' ');
+  if(!bad(t))return t;
+ }
+ let h=decodeURIComponent(location.hash+location.search).replace(/[#?=&_-]/g,' ').trim();
+ if(h&&!bad(h))return h;
+ return '';
+}
+let oldPrompt=window.prompt;
+window.prompt=function(msg,def){
+ if(msg&&msg.indexOf('Customer ka naam')===0){
+  let name=findName()||localStorage.getItem('rvCustomerName')||'';
+  if(bad(name))name='';
+  let ans=oldPrompt(msg,name);
+  if(ans&&!bad(ans))localStorage.setItem('rvCustomerName',ans.trim());
+  return ans;
+ }
+ return oldPrompt(msg,def);
+};
+})();
+</script>
