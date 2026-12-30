@@ -1492,3 +1492,82 @@ window.open=function(){
 };
 })();
 </script>
+<script>
+// ===== AAJ DAAli GAYI ENTRIES - TAXI WALA HISAB =====
+(function(){
+// Nayi entry par aaj ki date lagao
+let oldAdd=window.addEntry;
+window.addEntry=function(){
+ let pehle=db.entries.length;
+ oldAdd();
+ if(db.entries.length>pehle){
+  db.entries[db.entries.length-1].createdAt=new Date().toISOString().slice(0,10);
+  save();
+ }
+};
+
+let page=document.createElement('div');
+page.style.cssText='position:fixed;inset:0;background:#f4f6f8;z-index:1200;overflow:auto;padding:14px;display:none';
+page.innerHTML=`
+<button class="red" id="closeToday" style="width:auto;padding:12px 18px">✕ Close</button>
+<h2 style="text-align:center;color:#123c69">Aaj Daali Gayi Entries</h2>
+<div class="card"><div class="grid">
+<div><label>Entry Daalne Ki Date</label><input type="date" id="todayDate"></div>
+<div>Total Loads<div class="stat" id="todayLoads">0</div></div>
+<div>Total Qty<div class="stat" id="todayQty">0</div></div>
+<div>Taxi Wala Total<div class="stat" id="todayCost">0</div></div>
+</div></div>
+<div class="card"><h3>Gaadi Ke Hisab Se</h3><div class="scroll"><table>
+<thead><tr><th>Veh No</th><th>Loads</th><th>Qty</th><th>Total Cost</th></tr></thead>
+<tbody id="todayVehRows"></tbody></table></div></div>
+<div class="card"><h3>Saari Entries</h3><div class="scroll"><table>
+<thead><tr><th>Entry Date</th><th>Veh No</th><th>DO No</th><th>Qty</th><th>Cost Rate</th><th>Toll 1</th><th>Toll 2</th><th>Total Cost</th></tr></thead>
+<tbody id="todayRows"></tbody></table></div></div>`;
+document.body.appendChild(page);
+
+let td=document.getElementById('todayDate');
+td.value=new Date().toISOString().slice(0,10);
+
+function draw(){
+ let list=db.entries.filter(e=>e.createdAt===td.value);
+ let qty=0,cost=0,byVeh={};
+ list.forEach(function(e){
+  calc(e);qty+=e.qty;cost+=e.totalCost;
+  if(!byVeh[e.veh])byVeh[e.veh]={loads:0,qty:0,cost:0};
+  byVeh[e.veh].loads++;byVeh[e.veh].qty+=e.qty;byVeh[e.veh].cost+=e.totalCost;
+ });
+ document.getElementById('todayLoads').innerText=list.length;
+ document.getElementById('todayQty').innerText=money(qty);
+ document.getElementById('todayCost').innerText=money(cost);
+ document.getElementById('todayVehRows').innerHTML=
+  Object.keys(byVeh).length?Object.keys(byVeh).map(function(v){
+   let x=byVeh[v];
+   return '<tr><td><b>'+v+'</b></td><td>'+x.loads+'</td><td>'+money(x.qty)+
+   '</td><td><b>'+money(x.cost)+'</b></td></tr>';
+  }).join(''):'<tr><td colspan="4">Is date ko koi entry nahi daali</td></tr>';
+ document.getElementById('todayRows').innerHTML=
+  list.length?list.map(function(e){
+   return '<tr><td>'+e.date+'</td><td>'+e.veh+'</td><td>'+e.doNo+'</td><td>'+money(e.qty)+
+   '</td><td>'+money(e.costRate)+'</td><td>'+money(e.toll1)+'</td><td>'+money(e.toll2)+
+   '</td><td><b>'+money(e.totalCost)+'</b></td></tr>';
+  }).join(''):'<tr><td colspan="8">Koi entry nahi</td></tr>';
+}
+td.onchange=draw;
+document.getElementById('closeToday').onclick=function(){page.style.display='none'};
+
+function addBtn(){
+ let side=document.getElementById('sideBar');
+ if(!side||document.getElementById('todayBtn'))return;
+ let b=document.createElement('button');
+ b.id='todayBtn';b.textContent='🚖 Aaj Ki Entries';
+ b.style.cssText='background:#16834a;margin-top:14px';
+ b.onclick=function(){
+  side.classList.remove('open');
+  td.value=new Date().toISOString().slice(0,10);
+  page.style.display='block';draw();
+ };
+ side.appendChild(b);
+}
+setInterval(addBtn,700);addBtn();
+})();
+</script>
