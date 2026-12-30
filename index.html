@@ -1571,3 +1571,19 @@ function addBtn(){
 setInterval(addBtn,700);addBtn();
 })();
 </script>
+<script>
+// ===== EDIT WALI ENTRY AAJ ME NA AAYE =====
+(function(){
+let oldEdit=window.editEntry;
+window.editEntry=function(id){
+ let e=db.entries.find(x=>x.id==id);
+ let puraniDate=e?e.createdAt:undefined;
+ oldEdit(id);
+ if(e){
+  if(puraniDate)e.createdAt=puraniDate;
+  else delete e.createdAt;
+  save();
+ }
+};
+})();
+</script>
