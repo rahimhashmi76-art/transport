@@ -1777,3 +1777,108 @@ document.getElementById('bBackup').onclick=function(){
 };
 })();
 </script>
+<script>
+// ===== FINAL V3: QUOTATION KE ANDAR SAB KAAM =====
+(function(){
+let DKEY='quotationDescription',QKEY='savedQuotations';
+// Purane neeche wale button chupao
+['bDesc','bSaved','bBackup'].forEach(function(id){
+ let b=document.getElementById(id);
+ if(b&&b.parentElement)b.parentElement.style.display='none';
+});
+let getAll=function(){try{return JSON.parse(localStorage.getItem(QKEY)||'[]')}catch(e){return[]}};
+
+// Menu ke andar button lagao
+function addMenuBtns(){
+ let side=document.getElementById('sideBar');
+ if(!side||document.getElementById('mDesc'))return;
+ let box=document.createElement('div');
+ box.innerHTML='<h3>Quotation</h3>'+
+ '<button id="mDesc" style="background:#2563eb;margin:6px 0">✏️ Description</button>'+
+ '<button id="mSaved" style="background:#7c3aed;margin:6px 0">📁 Saved Quotations</button>'+
+ '<button id="mBackup" style="background:#16a34a;margin:6px 0">⬇ Backup</button>';
+ side.appendChild(box);
+ document.getElementById('mDesc').onclick=function(){
+  let old=localStorage.getItem(DKEY)||'';
+  let n=prompt('Description likho:',old);
+  if(n!==null){localStorage.setItem(DKEY,n);alert('Description saved');}
+ };
+ document.getElementById('mSaved').onclick=function(){
+  let all=getAll();
+  if(!all.length)return alert('No quotation saved yet');
+  let w=window.open('','_blank');
+  w.document.write('<meta name="viewport" content="width=device-width,initial-scale=1">'+
+   '<body style="font-family:Arial;padding:16px"><h3>Saved Quotations ('+all.length+')</h3>'+
+   all.map(function(q,i){
+    return '<div style="border:1px solid #ddd;border-radius:10px;padding:12px;margin:8px 0">'+
+    '<b>'+(i+1)+'. '+q.date+'</b><br><br>'+
+    '<button onclick="document.body.innerHTML=window._q['+i+'];setTimeout(function(){window.print()},400)" '+
+    'style="padding:10px 14px;border:0;border-radius:8px;background:#2563eb;color:#fff">Open / Print</button></div>';
+   }).join('')+
+   '<script>window._q='+JSON.stringify(all.map(function(q){return q.html}))+'<\/script></body>');
+  w.document.close();
+ };
+ document.getElementById('mBackup').onclick=function(){
+  let a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(
+   {db:db,quotations:getAll(),description:localStorage.getItem(DKEY)},null,2)],
+   {type:'application/json'}));
+  a.download='transport-backup-'+new Date().toISOString().slice(0,10)+'.json';
+  a.click();alert('Backup downloaded');
+ };
+}
+setInterval(addMenuBtns,600);addMenuBtns();
+
+// Quotation wala naya page pakro, uske andar code ghusao
+let oldOpen=window.open;
+window.open=function(){
+ let w=oldOpen.apply(window,arguments);
+ if(w&&w.document){
+  let oldWrite=w.document.write.bind(w.document);
+  w.document.write=function(html){
+   if(typeof html==='string'&&html.includes('QUOTATION')&&html.includes('PREPARED FOR')){
+    let desc=localStorage.getItem(DKEY)||
+     'Transportation from Al Bahar Crusher / Al Ain Rock Crusher Twain Rock to Gulf Ready Max Mussafah M35.\nRate includes royalty fees and Ras Al Khaimah toll only.';
+    let inject='<script>(function(){'+
+     'var desc='+JSON.stringify(desc)+';'+
+     'function fix(){'+
+      'var walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),n;'+
+      'while(n=walker.nextNode()){'+
+       'if(n.nodeValue.includes("MY PERSONAL SHEET"))'+
+        'n.nodeValue=n.nodeValue.replace("MY PERSONAL SHEET","CASTLE ROCK BUILDING MATERIAL L.L.C.O.P.C");}'+
+      'document.querySelectorAll("table").forEach(function(t){'+
+       'if(!t.innerText.includes("DESCRIPTION"))return;'+
+       't.style.tableLayout="fixed";t.style.width="100%";'+
+       'var widths=["52%","13%","16%","19%"];'+
+       't.querySelectorAll("tr").forEach(function(r){'+
+        '[...r.children].forEach(function(c,i){if(widths[i])c.style.width=widths[i];c.style.wordBreak="normal";});});});'+
+      'document.querySelectorAll("td").forEach(function(td){'+
+       'if(td.innerText.includes("Transportation Services")){'+
+        'var rate=(td.innerText.match(/[\\d,]+\\.\\d{2}/)||[])[0];'+
+        'td.innerHTML="<b>"+desc.replace(/\\n/g,"<br>")+"</b>"+(rate?"<br><span style=color:#555>Rate: "+rate+" AED per ton</span>":"");}});'+
+     '}'+
+     'fix();setInterval(fix,600);'+
+     // Save quotation
+     'setTimeout(function(){try{'+
+      'var all=JSON.parse(localStorage.getItem("savedQuotations")||"[]");'+
+      'var html=document.body.innerHTML;'+
+      'var hash=html.length+"_"+document.body.innerText.slice(0,120);'+
+      'if(!all.some(function(x){return x.hash===hash})){'+
+       'all.unshift({id:Date.now(),hash:hash,date:new Date().toLocaleString(),html:html});'+
+       'localStorage.setItem("savedQuotations",JSON.stringify(all));}'+
+     '}catch(e){}},1200);'+
+     // Print button theek karo
+     'document.addEventListener("click",function(e){'+
+      'var b=e.target.closest("button");'+
+      'if(b&&b.innerText.trim()==="Print"){e.preventDefault();window.print();}'+
+     '},true);'+
+    '})();<\/script>';
+    html=html.includes('</body>')?html.replace('</body>',inject+'</body>'):html+inject;
+   }
+   return oldWrite(html);
+  };
+ }
+ return w;
+};
+})();
+</script>
