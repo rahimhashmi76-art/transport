@@ -1423,3 +1423,30 @@ function fix(){
 setInterval(fix,500);fix();
 })();
 </script>
+<script>
+// ===== QUOTATION SHORT TERMS + MARKET RATE =====
+(function(){
+let oldOpen=window.open;
+window.open=function(){
+ let w=oldOpen.apply(window,arguments);
+ if(!w||!w.document)return w;
+ let oldWrite=w.document.write.bind(w.document);
+ w.document.write=function(html){
+  if(typeof html==='string'&&html.includes('QUOTATION')&&html.includes('Terms')){
+   let short=`<div class="terms"><h3>Terms &amp; Conditions</h3>
+   <b>1. Validity:</b> This quotation is valid for the period stated above. After expiry, rates shall be reconfirmed.<br>
+   <b>2. Payment Terms:</b> As stated in this quotation. Late payment may result in suspension of services until outstanding dues are cleared.<br>
+   <b>3. VAT:</b> Prices are subject to 5% VAT in accordance with UAE Federal Decree-Law No. (8) of 2017.<br>
+   <b>4. Market Rate Adjustment:</b> Rates are subject to market conditions, vehicle availability, transport demand, diesel prices, toll and royalty charges. Tarifi Way reserves the right to revise the rates upon written notice in case of any change in the above factors.<br>
+   <b>5. Quantity:</b> Quantity shall be determined by the weighbridge slip, which shall be final and binding for invoicing.<br>
+   <b>6. Acceptance:</b> Acceptance by signature, email, purchase order or commencement of work shall constitute a binding agreement.<br>
+   <b>7. Governing Law:</b> This quotation shall be governed by the laws of the United Arab Emirates, subject to the jurisdiction of the courts of Abu Dhabi.
+   </div>`;
+   html=html.replace(/<div class="terms">[\s\S]*?<\/div>\s*<div class="sign">/,short+'<div class="sign">');
+  }
+  return oldWrite(html);
+ };
+ return w;
+};
+})();
+</script>
