@@ -1412,3 +1412,14 @@ function fixBtn(){
 setInterval(fixBtn,500);fixBtn();
 })();
 </script>
+<script>
+// ===== GALAT CUSTOMER NAAM FIX =====
+(function(){
+function fix(){
+ document.querySelectorAll('p').forEach(function(p){
+  if(p.textContent.includes('Har customer ka alag hisab'))p.remove();
+ });
+}
+setInterval(fix,500);fix();
+})();
+</script>
