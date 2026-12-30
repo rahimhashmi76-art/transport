@@ -1673,4 +1673,90 @@ document.getElementById('descClose').onclick=function(){box.remove()};
 @media print{
 #descBox{display:none !important}
 }
-</style>
+<script>
+// ===== ALL IN ONE FINAL =====
+(function(){
+
+// 1) Mark today's entry
+let oldAdd=window.addEntry;
+window.addEntry=function(){
+ let before=db.entries.length;
+ oldAdd();
+ if(db.entries.length>before){
+  db.entries[db.entries.length-1].createdAt=new Date().toISOString().slice(0,10);
+  save();
+ }
+};
+
+// 2) Description
+let DKEY='quotationDescription';
+if(!localStorage.getItem(DKEY)){
+ localStorage.setItem(DKEY,
+ 'Transportation from Al Bahar Crusher / Al Ain Rock Crusher Twain Rock to Gulf Ready Max Mussafah M35.\n'+
+ 'Rate includes royalty fees and Ras Al Khaimah toll only.');
+}
+let bar=document.createElement('div');
+bar.style.cssText='position:fixed;bottom:12px;left:12px;right:12px;z-index:99998;display:flex;gap:6px';
+bar.innerHTML=
+'<button id="bDesc" style="flex:1;padding:11px 4px;border:0;border-radius:10px;background:#2563eb;color:#fff;font-weight:bold">✏️ Description</button>'+
+'<button id="bSaved" style="flex:1;padding:11px 4px;border:0;border-radius:10px;background:#7c3aed;color:#fff;font-weight:bold">📁 Saved Quotations</button>'+
+'<button id="bBackup" style="flex:1;padding:11px 4px;border:0;border-radius:10px;background:#16a34a;color:#fff;font-weight:bold">⬇ Backup</button>';
+document.body.appendChild(bar);
+
+let dbox=document.createElement('div');
+dbox.style.cssText='display:none;position:fixed;bottom:70px;left:12px;right:12px;z-index:99999;background:#fff;border:2px solid #2563eb;border-radius:12px;padding:10px;box-shadow:0 4px 20px rgba(0,0,0,.3)';
+dbox.innerHTML='<b>Description</b> <span id="dMsg" style="color:green"></span>'+
+'<textarea id="dText" style="width:100%;height:80px;margin:8px 0;padding:8px;box-sizing:border-box"></textarea>'+
+'<button id="dClose" style="padding:10px 16px;border:0;border-radius:8px;background:#dc2626;color:#fff;font-weight:bold">Close</button>';
+document.body.appendChild(dbox);
+let ta=document.getElementById('dText');
+document.getElementById('bDesc').onclick=function(){
+ ta.value=localStorage.getItem(DKEY);dbox.style.display='block';
+};
+document.getElementById('dClose').onclick=function(){dbox.style.display='none'};
+ta.addEventListener('input',function(){
+ localStorage.setItem(DKEY,ta.value);
+ document.getElementById('dMsg').innerText='✓ Saved';
+});
+
+// 3) Auto save quotation when it is created
+let QKEY='savedQuotations';
+let getAll=function(){try{return JSON.parse(localStorage.getItem(QKEY)||'[]')}catch(e){return[]}};
+function findQ(){
+ let els=[...document.querySelectorAll('div')].filter(function(d){
+  return d.offsetParent!==null&&d.innerText&&
+  d.innerText.includes('QUOTATION')&&d.innerText.includes('Transportation');
+ });
+ return els.sort(function(a,b){return a.innerText.length-b.innerText.length})[0];
+}
+let lastHash='';
+setInterval(function(){
+ let q=findQ();if(!q)return;
+ let text=q.innerText.replace(/\s+/g,' ').trim();
+ let hash=text.length+'_'+text.slice(0,150);
+ if(hash===lastHash)return;lastHash=hash;
+ let all=getAll();
+ if(all.some(function(x){return x.hash===hash}))return;
+ let c=q.cloneNode(true);
+ c.querySelectorAll('button').forEach(function(b){b.remove()});
+ all.unshift({id:Date.now(),hash:hash,date:new Date().toLocaleString(),html:c.outerHTML});
+ localStorage.setItem(QKEY,JSON.stringify(all));
+},1000);
+
+document.getElementById('bSaved').onclick=function(){
+ let all=getAll();
+ if(!all.length)return alert('No quotation saved yet');
+ alert('Saved Quotations: '+all.length+'\nLast saved: '+all[0].date);
+};
+
+// 4) Backup
+document.getElementById('bBackup').onclick=function(){
+ let a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(
+  {db:db,quotations:getAll(),description:localStorage.getItem(DKEY)},null,2)],
+  {type:'application/json'}));
+ a.download='transport-backup-'+new Date().toISOString().slice(0,10)+'.json';
+ a.click();alert('Backup downloaded');
+};
+})();
+</script>
