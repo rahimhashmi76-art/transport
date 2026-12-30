@@ -1760,3 +1760,33 @@ document.getElementById('bBackup').onclick=function(){
 };
 })();
 </script>
+<script>
+// ===== QUOTATION FIX: CUSTOMER NAME + DESCRIPTION WIDTH =====
+(function(){
+function fix(){
+ // 1) Customer name theek karo
+ let walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+ let n;
+ while(n=walker.nextNode()){
+  if(n.nodeValue.includes('MY PERSONAL SHEET'))
+   n.nodeValue=n.nodeValue.replace('MY PERSONAL SHEET',
+    'CASTLE ROCK BUILDING MATERIAL L.L.C.O.P.C');
+ }
+ // 2) Description column chaura karo
+ document.querySelectorAll('table').forEach(function(t){
+  if(!t.innerText.includes('DESCRIPTION'))return;
+  t.style.tableLayout='fixed';
+  t.style.width='100%';
+  let widths=['52%','13%','16%','19%'];
+  t.querySelectorAll('tr').forEach(function(r){
+   [...r.children].forEach(function(c,i){
+    if(widths[i])c.style.width=widths[i];
+    c.style.wordBreak='normal';
+    c.style.overflowWrap='break-word';
+   });
+  });
+ });
+}
+setInterval(fix,500);fix();
+})();
+</script>
