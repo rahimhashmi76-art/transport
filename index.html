@@ -1227,3 +1227,35 @@ b.style.width='auto';b.style.zIndex='99999';
 });
 },300);
 </script>
+<script>
+// ===== VOUCHER DESIGN PDF Jaisa Bara =====
+(function(){
+let oldOpen=window.open;
+window.open=function(){
+ let w=oldOpen.apply(window,arguments);
+ if(!w||!w.document)return w;
+ let oldWrite=w.document.write.bind(w.document);
+ w.document.write=function(html){
+  if(typeof html==='string'&&html.includes('RECEIPT VOUCHER')){
+   html=html.replace(/zoom:\.62/g,'zoom:1');
+   html=html.replace(/@page\{size:A5 landscape[^}]*\}/g,'@page{size:A4 portrait;margin:12mm}');
+   html=html.replace(/<div style="position:fixed;left:35px;bottom:45px[\s\S]*?PAID<\/div>/,'');
+   html=html.replace(/Customers/g,'CASTLE ROCK BUILDING MATERIAL L.L.C.O.P.C');
+   let css=`<style>
+   @page{size:A4 portrait;margin:12mm}
+   body{zoom:1!important;max-width:820px;margin:25px auto!important;padding:20px!important;font-size:18px}
+   h2{font-size:25px!important;line-height:1.35}
+   .row{font-size:18px!important;margin:24px 0!important;line-height:1.6}
+   .line{min-width:200px}
+   .amt{font-size:22px!important}
+   .sign{margin-top:80px!important}
+   .sign img{height:120px!important;width:auto!important;max-width:300px!important}
+   </style>`;
+   html=html.includes('</head>')?html.replace('</head>',css+'</head>'):css+html;
+  }
+  return oldWrite(html);
+ };
+ return w;
+};
+})();
+</script>
