@@ -1333,3 +1333,82 @@ window.open=function(){
 };
 })();
 </script>
+<script>
+// ===== QUOTATION PROFESSIONAL V2 =====
+(function(){
+function makeQuote(){
+ let cust=prompt('Customer Name:',localStorage.getItem('tarifiCurrentCustomer')||'CASTLE ROCK BUILDING MATERIAL TRADING LLC OPC');
+ if(!cust)return;
+ let addr=prompt('Customer Address:','M35, Mussafah, Abu Dhabi, UAE')||'';
+ let phone=prompt('Customer Phone:','0509951999')||'';
+ let rate=parseFloat(prompt('Rate per Ton (AED):','39'));if(!rate)return;
+ let route=prompt('Route / Description:','Transportation from Twain Rock to Mussafah M35');
+ if(route===null)return;
+ let type=prompt('Payment Type:\n1 = Cash\n2 = Credit','1');
+ let payTerm='',creditDays='';
+ if(type==='2'){
+  creditDays=prompt('Credit Days:','30')||'30';
+  payTerm='Credit terms of '+creditDays+' days from the date of invoice. Payment shall be made by bank transfer or account payee cheque.';
+ }else{
+  payTerm='Cash on Delivery (COD). Full payment shall be made immediately upon completion of delivery, prior to release of the next load.';
+ }
+ let valid=prompt('Valid for:','2 days')||'2 days';
+ let no=localStorage.getItem('quoteNo')||'100291';
+ localStorage.setItem('quoteNo',parseInt(no)+1);
+ let d=new Date();
+ let date=String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();
+ let tax=rate*0.05,total=rate+tax;
+ let w=window.open('');
+ w.document.write(`<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Quotation ${no}</title>
+ <style>*{box-sizing:border-box;font-family:Arial}body{margin:0;color:#0a2540}
+ .head{background:#0a2540;color:#fff;padding:26px 36px;display:flex;justify-content:space-between;border-bottom:6px solid #c9a227}
+ .head h1{margin:0;font-size:30px}.head p{margin:4px 0;color:#c8d7eb;line-height:1.6}
+ .q{text-align:right}.q h2{margin:0;color:#c9a227;font-size:28px;letter-spacing:2px}
+ .wrap{padding:26px 36px}.lbl{color:#c9a227;font-weight:bold;letter-spacing:2px;font-size:13px}
+ .bill{background:#eef2f7;border-radius:12px;padding:16px 20px;margin:10px 0 22px;line-height:1.7}
+ table{width:100%;border-collapse:collapse}th{background:#0a2540;color:#fff;padding:13px;text-align:left}
+ td{padding:15px 13px;border-bottom:1px solid #dde3eb;background:#f8fafc;line-height:1.6}
+ .r{text-align:right}.tot{width:340px;margin:16px 0 0 auto;line-height:2;text-align:right;font-weight:bold}
+ .grand{background:#0a2540;color:#fff;border-radius:10px;padding:10px 16px;font-size:18px}
+ .terms{margin-top:28px;line-height:1.75;font-size:13.5px;color:#33475b}
+ .terms h3{color:#0a2540;border-bottom:2px solid #c9a227;padding-bottom:6px}
+ .sign{display:flex;justify-content:space-between;margin-top:55px;color:#5a6473}
+ .sign div{border-top:2px solid #5a6473;padding-top:8px;width:34%}
+ button{padding:14px 22px;margin:14px 0 14px 14px;border:0;border-radius:9px;background:#123c69;color:#fff;font-size:17px;font-weight:bold}
+ button.red{background:#b42318}@media print{button{display:none}@page{margin:0}}</style></head><body>
+ <button onclick="window.print()">Print / PDF</button><button class="red" onclick="window.close()">Close</button>
+ <div class="head"><div><h1>TARIFI WAY</h1><p>Passenger Transport By Rented Buses<br>Mussafah, Abu Dhabi, UAE<br>Phone: 0557911547 | Email: rahim.hashmi76@gmail.com</p></div>
+ <div class="q"><h2>QUOTATION</h2><p>Quote No: #${no}<br>Date: ${date}<br>Valid for: ${valid}</p></div></div>
+ <div class="wrap"><div class="lbl">PREPARED FOR</div>
+ <div class="bill"><b>${cust}</b><br>${addr}<br>Phone: ${phone}</div>
+ <p>Dear Sir / Madam,<br>We are pleased to submit our quotation for the transportation services detailed below. We look forward to the opportunity of serving your esteemed organisation.</p>
+ <table><tr><th>DESCRIPTION</th><th>UNIT</th><th class="r">RATE (AED)</th><th class="r">AMOUNT (AED)</th></tr>
+ <tr><td><b>Transportation Services</b><br>${route}<br><span style="color:#5a6473">Rate includes toll (Salik / Darb) and royalty fees, unless otherwise stated.</span></td>
+ <td>Ton</td><td class="r">${rate.toFixed(2)}</td><td class="r"><b>${rate.toFixed(2)}</b></td></tr></table>
+ <div class="tot">SUBTOTAL&nbsp;&nbsp;${rate.toFixed(2)}<br>VAT 5%&nbsp;&nbsp;${tax.toFixed(2)}<br>
+ <div class="grand">TOTAL&nbsp;&nbsp;AED ${total.toFixed(2)}</div></div>
+ <div class="terms"><h3>Terms &amp; Conditions</h3>
+ <b>1. Validity:</b> This quotation is valid for ${valid} from the date of issue.<br>
+ <b>2. Payment Terms:</b> ${payTerm}<br>
+ <b>3. VAT:</b> Prices are subject to 5% Value Added Tax in accordance with UAE Federal Decree-Law No. (8) of 2017 on Value Added Tax.<br>
+ <b>4. Price Adjustment:</b> Rates are based on current diesel prices. In the event of any increase in diesel, toll, royalty or other government charges, revised rates shall apply upon written notice.<br>
+ <b>5. Loading &amp; Unloading:</b> Loading and unloading shall be the responsibility of the client / supplier, unless otherwise agreed in writing. Waiting time beyond one hour may be charged separately.<br>
+ <b>6. Quantity:</b> Quantity shall be determined by the weighbridge slip, which shall be final and binding for invoicing.<br>
+ <b>7. Liability:</b> Tarifi Way shall exercise reasonable care in transportation; however, liability for loss or damage shall be limited to the transport charges of the affected load, except in cases of proven negligence.<br>
+ <b>8. Force Majeure:</b> Neither party shall be liable for delay or failure caused by circumstances beyond reasonable control, including government restrictions, road closures or adverse weather.<br>
+ <b>9. Acceptance:</b> Acceptance of this quotation, whether by signature, email, purchase order or commencement of work, shall constitute a binding agreement.<br>
+ <b>10. Governing Law:</b> This quotation and any resulting agreement shall be governed by the laws of the United Arab Emirates, and disputes shall be subject to the jurisdiction of the courts of Abu Dhabi.
+ </div>
+ <div class="sign"><div>Accepted by Customer<br>Name / Signature / Stamp</div>
+ <div style="text-align:right">For Tarifi Way<br>Authorised Signature</div></div>
+ <p style="text-align:center;margin-top:35px"><b>Thank you for your business.</b><br>Should you have any enquiries concerning this quotation, please do not hesitate to contact us.</p>
+ </div></body></html>`);
+ w.document.close();
+}
+function fixBtn(){
+ let b=document.getElementById('quoteBtn');
+ if(b&&!b.dataset.v2){b.dataset.v2='1';b.onclick=makeQuote;}
+}
+setInterval(fixBtn,500);fixBtn();
+})();
+</script>
