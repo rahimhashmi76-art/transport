@@ -1631,70 +1631,88 @@ setInterval(fix,500);fix();
 })();
 </script>
 <script>
-// ===== EDITABLE DESCRIPTION =====
-window.addEventListener('load',function(){
-setTimeout(function(){
-if(document.getElementById('descBox'))return;
-let saved=localStorage.getItem('quotationDescription')||
-'Rate includes royalty fees and Ras Al Khaimah toll only.';
-
-let box=document.createElement('div');
-box.id='descBox';
-box.style.cssText='position:fixed;bottom:70px;left:12px;right:12px;z-index:99999;background:#fff;border:2px solid #2563eb;border-radius:12px;padding:10px;box-shadow:0 4px 20px rgba(0,0,0,.3)';
-box.innerHTML='<b>Description</b>'+
-'<textarea id="descText" style="width:100%;height:60px;margin:8px 0;padding:8px;box-sizing:border-box">'+saved+'</textarea>'+
-'<button id="descSave" style="padding:10px 16px;border:0;border-radius:8px;background:#16a34a;color:#fff;font-weight:bold">Save</button> '+
-'<button id="descClose" style="padding:10px 16px;border:0;border-radius:8px;background:#dc2626;color:#fff;font-weight:bold">Close</button>';
-document.body.appendChild(box);
-
-function apply(){
- let txt=localStorage.getItem('quotationDescription')||saved;
- let walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
- let n;
- while(n=walker.nextNode()){
-  if(n.parentElement&&n.parentElement.id==='descText')continue;
-  if(n.nodeValue.includes('Salik')&&n.nodeValue.includes('royalty'))n.nodeValue=txt;
-  else if(n.nodeValue.trim()===saved&&txt!==saved)n.nodeValue=txt;
- }
-}
-setInterval(apply,500);apply();
-
-document.getElementById('descSave').onclick=function(){
- saved=document.getElementById('descText').value;
- localStorage.setItem('quotationDescription',saved);
- apply();
- alert('Description save ho gayi');
-};
-document.getElementById('descClose').onclick=function(){box.remove()};
-},1000);
-});
-</script>
-<style>
-@media print{
-#descBox{display:none !important}
-}
-<script>
-// ===== ALL IN ONE FINAL =====
+// ===== FINAL V2: SAB KAAM EK SATH =====
 (function(){
-
-// 1) Mark today's entry
-let oldAdd=window.addEntry;
-window.addEntry=function(){
- let before=db.entries.length;
- oldAdd();
- if(db.entries.length>before){
-  db.entries[db.entries.length-1].createdAt=new Date().toISOString().slice(0,10);
-  save();
- }
-};
-
-// 2) Description
-let DKEY='quotationDescription';
+let DKEY='quotationDescription',QKEY='savedQuotations';
 if(!localStorage.getItem(DKEY)){
  localStorage.setItem(DKEY,
  'Transportation from Al Bahar Crusher / Al Ain Rock Crusher Twain Rock to Gulf Ready Max Mussafah M35.\n'+
  'Rate includes royalty fees and Ras Al Khaimah toll only.');
 }
+let getAll=function(){try{return JSON.parse(localStorage.getItem(QKEY)||'[]')}catch(e){return[]}};
+let setAll=function(a){localStorage.setItem(QKEY,JSON.stringify(a))};
+function findQ(){
+ let els=[...document.querySelectorAll('div')].filter(function(d){
+  return d.offsetParent!==null&&d.innerText&&
+  d.innerText.includes('QUOTATION')&&d.innerText.includes('PREPARED FOR');
+ });
+ return els.sort(function(a,b){return a.innerText.length-b.innerText.length})[0];
+}
+function cleanHTML(q){
+ let c=q.cloneNode(true);
+ c.querySelectorAll('button').forEach(function(b){b.remove()});
+ return c.outerHTML;
+}
+function openPrint(html){
+ let styles='';document.querySelectorAll('style').forEach(function(s){styles+=s.outerHTML});
+ let w=window.open('','_blank');
+ w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8">'+
+ '<meta name="viewport" content="width=device-width,initial-scale=1">'+styles+
+ '<style>body{background:#fff;margin:0;padding:10px}button{padding:14px 20px;margin:0 8px 14px 0;border:0;border-radius:9px;background:#123c69;color:#fff;font-size:17px;font-weight:bold}@media print{button{display:none}}</style>'+
+ '</head><body><button onclick="window.print()">Print / PDF</button>'+
+ '<button style="background:#b42318" onclick="window.close()">Close</button>'+
+ html+'</body></html>');
+ w.document.close();
+}
+function fix(){
+ let walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+ let n;
+ while(n=walker.nextNode()){
+  if(n.nodeValue.includes('MY PERSONAL SHEET'))
+   n.nodeValue=n.nodeValue.replace('MY PERSONAL SHEET',
+    'CASTLE ROCK BUILDING MATERIAL L.L.C.O.P.C');
+ }
+ document.querySelectorAll('table').forEach(function(t){
+  if(!t.innerText.includes('DESCRIPTION'))return;
+  t.style.tableLayout='fixed';t.style.width='100%';
+  let widths=['52%','13%','16%','19%'];
+  t.querySelectorAll('tr').forEach(function(r){
+   [...r.children].forEach(function(c,i){
+    if(widths[i])c.style.width=widths[i];
+    c.style.wordBreak='normal';
+   });
+  });
+ });
+ let q=findQ();
+ if(q){
+  q.querySelectorAll('td').forEach(function(td){
+   if(td.innerText.includes('Transportation Services')){
+    let rate=(td.innerText.match(/[\d,]+\.\d{2}/)||[])[0];
+    td.innerHTML='<b>'+localStorage.getItem(DKEY).replace(/\n/g,'<br>')+'</b>'+
+     (rate?'<br><span style="color:#555">Rate: '+rate+' AED per ton</span>':'');
+   }
+  });
+ }
+}
+setInterval(fix,500);fix();
+let lastHash='';
+setInterval(function(){
+ let q=findQ();if(!q)return;
+ let text=q.innerText.replace(/\s+/g,' ').trim();
+ let hash=text.length+'_'+text.slice(0,150);
+ if(hash===lastHash)return;lastHash=hash;
+ let all=getAll();
+ if(all.some(function(x){return x.hash===hash}))return;
+ all.unshift({id:Date.now(),hash:hash,date:new Date().toLocaleString(),html:cleanHTML(q)});
+ setAll(all);
+},1000);
+document.addEventListener('click',function(e){
+ let btn=e.target.closest('button');
+ if(!btn||btn.innerText.trim()!=='Print')return;
+ let q=findQ();if(!q)return;
+ e.preventDefault();e.stopPropagation();
+ openPrint(cleanHTML(q));
+},true);
 let bar=document.createElement('div');
 bar.style.cssText='position:fixed;bottom:12px;left:12px;right:12px;z-index:99998;display:flex;gap:6px';
 bar.innerHTML=
@@ -1702,7 +1720,6 @@ bar.innerHTML=
 '<button id="bSaved" style="flex:1;padding:11px 4px;border:0;border-radius:10px;background:#7c3aed;color:#fff;font-weight:bold">📁 Saved Quotations</button>'+
 '<button id="bBackup" style="flex:1;padding:11px 4px;border:0;border-radius:10px;background:#16a34a;color:#fff;font-weight:bold">⬇ Backup</button>';
 document.body.appendChild(bar);
-
 let dbox=document.createElement('div');
 dbox.style.cssText='display:none;position:fixed;bottom:70px;left:12px;right:12px;z-index:99999;background:#fff;border:2px solid #2563eb;border-radius:12px;padding:10px;box-shadow:0 4px 20px rgba(0,0,0,.3)';
 dbox.innerHTML='<b>Description</b> <span id="dMsg" style="color:green"></span>'+
@@ -1718,38 +1735,38 @@ ta.addEventListener('input',function(){
  localStorage.setItem(DKEY,ta.value);
  document.getElementById('dMsg').innerText='✓ Saved';
 });
-
-// 3) Auto save quotation when it is created
-let QKEY='savedQuotations';
-let getAll=function(){try{return JSON.parse(localStorage.getItem(QKEY)||'[]')}catch(e){return[]}};
-function findQ(){
- let els=[...document.querySelectorAll('div')].filter(function(d){
-  return d.offsetParent!==null&&d.innerText&&
-  d.innerText.includes('QUOTATION')&&d.innerText.includes('Transportation');
- });
- return els.sort(function(a,b){return a.innerText.length-b.innerText.length})[0];
-}
-let lastHash='';
-setInterval(function(){
- let q=findQ();if(!q)return;
- let text=q.innerText.replace(/\s+/g,' ').trim();
- let hash=text.length+'_'+text.slice(0,150);
- if(hash===lastHash)return;lastHash=hash;
- let all=getAll();
- if(all.some(function(x){return x.hash===hash}))return;
- let c=q.cloneNode(true);
- c.querySelectorAll('button').forEach(function(b){b.remove()});
- all.unshift({id:Date.now(),hash:hash,date:new Date().toLocaleString(),html:c.outerHTML});
- localStorage.setItem(QKEY,JSON.stringify(all));
-},1000);
-
 document.getElementById('bSaved').onclick=function(){
  let all=getAll();
  if(!all.length)return alert('No quotation saved yet');
- alert('Saved Quotations: '+all.length+'\nLast saved: '+all[0].date);
+ let old=document.getElementById('qModal');if(old)old.remove();
+ let m=document.createElement('div');
+ m.id='qModal';
+ m.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.6);overflow:auto;padding:16px';
+ m.innerHTML='<div style="background:#fff;border-radius:14px;padding:16px;max-width:600px;margin:auto">'+
+ '<h3>Saved Quotations ('+all.length+')</h3>'+
+ all.map(function(q,i){
+  return '<div style="border:1px solid #ddd;border-radius:10px;padding:10px;margin:8px 0">'+
+  '<b>'+(i+1)+'. '+q.date+'</b><br><br>'+
+  '<button data-view="'+q.id+'" style="padding:8px 12px;border:0;border-radius:8px;background:#2563eb;color:#fff">Open / Print</button> '+
+  '<button data-del="'+q.id+'" style="padding:8px 12px;border:0;border-radius:8px;background:#dc2626;color:#fff">Delete</button></div>';
+ }).join('')+
+ '<button id="qClose" style="width:100%;padding:12px;border:0;border-radius:10px;background:#111;color:#fff;font-weight:bold">Close</button></div>';
+ document.body.appendChild(m);
+ document.getElementById('qClose').onclick=function(){m.remove()};
+ m.querySelectorAll('[data-view]').forEach(function(b){
+  b.onclick=function(){
+   let q=getAll().find(function(x){return x.id==b.dataset.view});
+   if(q)openPrint(q.html);
+  };
+ });
+ m.querySelectorAll('[data-del]').forEach(function(b){
+  b.onclick=function(){
+   if(!confirm('Delete this quotation?'))return;
+   setAll(getAll().filter(function(x){return x.id!=b.dataset.del}));
+   m.remove();document.getElementById('bSaved').click();
+  };
+ });
 };
-
-// 4) Backup
 document.getElementById('bBackup').onclick=function(){
  let a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([JSON.stringify(
@@ -1758,35 +1775,5 @@ document.getElementById('bBackup').onclick=function(){
  a.download='transport-backup-'+new Date().toISOString().slice(0,10)+'.json';
  a.click();alert('Backup downloaded');
 };
-})();
-</script>
-<script>
-// ===== QUOTATION FIX: CUSTOMER NAME + DESCRIPTION WIDTH =====
-(function(){
-function fix(){
- // 1) Customer name theek karo
- let walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
- let n;
- while(n=walker.nextNode()){
-  if(n.nodeValue.includes('MY PERSONAL SHEET'))
-   n.nodeValue=n.nodeValue.replace('MY PERSONAL SHEET',
-    'CASTLE ROCK BUILDING MATERIAL L.L.C.O.P.C');
- }
- // 2) Description column chaura karo
- document.querySelectorAll('table').forEach(function(t){
-  if(!t.innerText.includes('DESCRIPTION'))return;
-  t.style.tableLayout='fixed';
-  t.style.width='100%';
-  let widths=['52%','13%','16%','19%'];
-  t.querySelectorAll('tr').forEach(function(r){
-   [...r.children].forEach(function(c,i){
-    if(widths[i])c.style.width=widths[i];
-    c.style.wordBreak='normal';
-    c.style.overflowWrap='break-word';
-   });
-  });
- });
-}
-setInterval(fix,500);fix();
 })();
 </script>
