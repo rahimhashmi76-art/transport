@@ -1450,3 +1450,45 @@ window.open=function(){
 };
 })();
 </script>
+<script>
+// ===== HAR PRINT PAGE PAR JPG BUTTON =====
+(function(){
+let oldOpen=window.open;
+window.open=function(){
+ let w=oldOpen.apply(window,arguments);
+ if(!w||!w.document)return w;
+ let oldWrite=w.document.write.bind(w.document);
+ w.document.write=function(html){
+  if(typeof html==='string'&&html.includes('<body')){
+   let jpg=`<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"><\/script>
+   <script>
+   window.addEventListener('load',function(){
+    let b=document.createElement('button');
+    b.textContent='🖼 JPG';
+    b.style.cssText='position:fixed;top:12px;right:12px;z-index:9999;padding:14px 22px;border:0;border-radius:9px;background:#b35c00;color:#fff;font-size:17px;font-weight:bold';
+    b.onclick=function(){
+     b.style.display='none';
+     document.querySelectorAll('button').forEach(function(x){x.dataset.old=x.style.display;x.style.display='none'});
+     html2canvas(document.body,{scale:2,backgroundColor:'#ffffff'}).then(function(c){
+      document.querySelectorAll('button').forEach(function(x){x.style.display=x.dataset.old||''});
+      b.style.display='';
+      let a=document.createElement('a');
+      a.download=(document.title||'Tarifi_Way').replace(/[^a-z0-9]+/gi,'_')+'.jpg';
+      a.href=c.toDataURL('image/jpeg',0.95);
+      a.click();
+     });
+    };
+    document.body.appendChild(b);
+    let s=document.createElement('style');
+    s.textContent='@media print{button{display:none!important}}';
+    document.head.appendChild(s);
+   });
+   <\/script>`;
+   html=html.includes('</body>')?html.replace('</body>',jpg+'</body>'):html+jpg;
+  }
+  return oldWrite(html);
+ };
+ return w;
+};
+})();
+</script>
