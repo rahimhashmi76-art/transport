@@ -1587,3 +1587,46 @@ window.editEntry=function(id){
 };
 })();
 </script>
+<script>
+// ===== TODAY'S ENTRIES FIX + PURA ENGLISH =====
+(function(){
+window.addEntry=function(){
+ const CASTLE='CASTLE ROCK BUILDING MATERIAL L.L.C.O.P.C';
+ let cust=localStorage.getItem('tarifiCurrentCustomer')||CASTLE;
+ let e={id:Date.now(),customer:cust,
+  createdAt:new Date().toISOString().slice(0,10),
+  date:$('date').value,veh:$('veh').value.trim(),doNo:$('doNo').value.trim(),
+  mat:$('mat').value,qty:+$('qty').value,costRate:+$('costRate').value,
+  toll1:+$('toll1').value,toll2:+$('toll2').value,unit:+$('custRate').value};
+ if(!e.date||!e.veh||!e.qty)return alert('Date, Vehicle and Qty are required');
+ if(e.doNo&&db.entries.some(x=>(x.customer||CASTLE)===cust&&String(x.doNo)===String(e.doNo)))
+  return alert('This DO No already exists for this customer');
+ db.rates[e.veh]=e.costRate;
+ db.entries.push(calc(e));
+ $('month').value=e.date.slice(0,7);
+ $('dailyDate').value=e.date;
+ loadSettings();save();
+ alert('Entry added successfully');
+};
+
+let words={
+'Aaj Daali Gayi Entries':"Today's Entries",
+'Entry Daalne Ki Date':'Entry Added Date',
+'Taxi Wala Total':'Total Payable',
+'Gaadi Ke Hisab Se':'Vehicle Wise Summary',
+'Saari Entries':'All Entries',
+'Is date ko koi entry nahi daali':'No entry added on this date',
+'Koi entry nahi':'No entries',
+'🚖 Aaj Ki Entries':"🚖 Today's Entries"
+};
+function fix(){
+ let walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+ let n;
+ while(n=walker.nextNode()){
+  let t=n.nodeValue.trim();
+  if(words[t])n.nodeValue=n.nodeValue.replace(t,words[t]);
+ }
+}
+setInterval(fix,500);fix();
+})();
+</script>
