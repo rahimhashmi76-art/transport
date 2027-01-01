@@ -1887,3 +1887,98 @@ window.open=function(){
 };
 })();
 </script>
+<script>
+// ===== DAILY BALANCE + SAVE INVOICE =====
+(function(){
+const CASTLE='CASTLE ROCK BUILDING MATERIAL L.L.C.O.P.C';
+function curCust(){return localStorage.getItem('tarifiCurrentCustomer')||CASTLE}
+function custOf(x){return x.customer||CASTLE}
+if(!db.invoices)db.invoices=[];
+
+function openingBefore(dateStr){
+ let cust=curCust(),keys=Object.keys(db.settings).filter(function(k){
+  return cust===CASTLE ? /^\d{4}-\d{2}$/.test(k) : k.endsWith('|'+cust);
+ }).sort();
+ let base=0,from='0000-01-01';
+ if(keys.length){
+  let first=keys[0].slice(0,7);
+  if(first+'-01'<=dateStr){base=+db.settings[keys[0]].prevBal||0;from=first+'-01';}
+ }
+ let rate=db.entries.filter(e=>custOf(e)===cust&&e.date>=from&&e.date<dateStr)
+  .reduce((a,e)=>a+calc(e).totalRate,0);
+ let paid=db.payments.filter(p=>custOf(p)===cust&&p.date>=from&&p.date<dateStr)
+  .reduce((a,p)=>a+ +p.amount,0);
+ return base+rate*1.05-paid;
+}
+
+let oldLoad=loadSettings;
+loadSettings=function(){
+ oldLoad();
+ $('prevBal').value=openingBefore(curMonth()+'-01').toFixed(2);
+};
+
+dailyTotals=function(){
+ let d=$('dailyDate').value,m=d.slice(0,7);
+ let es=db.entries.filter(e=>custOf(e)===curCust()&&e.date.startsWith(m)&&e.date<=d);
+ let ps=db.payments.filter(p=>custOf(p)===curCust()&&p.date.startsWith(m)&&p.date<=d);
+ let ds=dailyEntries();
+ let mQty=es.reduce((a,e)=>a+e.qty,0);
+ let mRate=es.reduce((a,e)=>a+calc(e).totalRate,0);
+ let dQty=ds.reduce((a,e)=>a+e.qty,0);
+ let dRate=ds.reduce((a,e)=>a+calc(e).totalRate,0);
+ let paid=ps.reduce((a,p)=>a+ +p.amount,0);
+ let prev=openingBefore(m+'-01');
+ return {es:es,ps:ps,ds:ds,mQty:mQty,mRate:mRate,dQty:dQty,dRate:dRate,
+  paid:paid,prev:prev,bal:prev+mRate*1.05-paid};
+};
+
+// Save Invoice button + list
+function drawInvoices(){
+ let box=document.getElementById('savedInvoices');
+ if(!box){
+  box=document.createElement('div');
+  box.className='card';box.id='savedInvoices';
+  document.querySelector('.wrap').appendChild(box);
+ }
+ let list=(db.invoices||[]).filter(i=>i.customer===curCust());
+ box.innerHTML='<h3>Saved Invoices</h3>'+(list.length?
+  list.slice().reverse().map(function(i){
+   return '<p><b>'+i.invNo+'</b> | '+i.date+' | '+i.month+
+   ' | Qty '+money(i.qty)+' | Total <b>'+money(i.total)+'</b> AED '+
+   '<button class="red" style="width:auto;padding:6px 12px" onclick="delInvoice('+i.id+')">Delete</button></p>';
+  }).join(''):'<p>Abhi koi invoice save nahi</p>');
+}
+window.delInvoice=function(id){
+ if(confirm('Invoice delete kar dun?')){
+  db.invoices=db.invoices.filter(i=>i.id!=id);save();drawInvoices();
+ }
+};
+function addSaveBtn(){
+ if(document.getElementById('saveInvBtn'))return;
+ let btns=[...document.querySelectorAll('button')];
+ let target=btns.find(b=>b.textContent.trim()==='Invoice Print');
+ if(!target)return;
+ let b=document.createElement('button');
+ b.id='saveInvBtn';b.className='green';b.textContent='Save Invoice';
+ b.onclick=function(){
+  let es=monthEntries();
+  let qty=es.reduce((a,e)=>a+e.qty,0);
+  let rate=es.reduce((a,e)=>a+calc(e).totalRate,0);
+  if(!qty)return alert('Entries are empty');
+  let invNo=prompt('Invoice No','0010316');
+  if(!invNo)return;
+  if(db.invoices.some(i=>i.invNo===invNo&&i.customer===curCust()))
+   return alert('Ye Invoice No pehle se save hai');
+  db.invoices.push({id:Date.now(),customer:curCust(),invNo:invNo,
+   month:curMonth(),date:new Date().toISOString().slice(0,10),
+   qty:qty,amount:rate,tax:rate*.05,total:rate*1.05,
+   prevBal:+$('prevBal').value||0});
+  save();drawInvoices();
+  alert('Invoice save ho gaya: '+invNo);
+ };
+ target.parentElement.appendChild(b);
+}
+setInterval(function(){addSaveBtn();drawInvoices();},800);
+loadSettings();render();drawInvoices();
+})();
+</script>
